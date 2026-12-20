@@ -5,6 +5,8 @@ package com.simplemusic.app
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -12,6 +14,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.Alignment
@@ -109,18 +113,59 @@ fun MuzelyxStudioScreen() {
 }
 
 @Composable private fun PlaylistStudio(back: () -> Unit) {
-    var content by remember { mutableStateOf("#EXTM3U\n#EXTINF:-1,Track title\nhttps://example.com/audio.mp3") }
-    val count = remember(content) { content.lineSequence().count { it.isNotBlank() && !it.trim().startsWith("#") } }
+    val context = LocalContext.current
+    var content by remember { mutableStateOf("#EXTM3U\n") }
+    val entries = remember(content) {
+        content.lineSequence().map { it.trim() }.filter { it.isNotBlank() && !it.startsWith("#") }.toList()
+    }
+    val validEntries = remember(entries) {
+        entries.filter { it.startsWith("https://") || it.startsWith("http://") || it.startsWith("content://") || it.startsWith("file://") }
+    }
+    val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) runCatching {
+            context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                ?: error("File tidak dapat dibaca")
+        }.onSuccess { loaded ->
+            content = if (loaded.trimStart().startsWith("#EXTM3U")) loaded else "#EXTM3U\n" + loaded
+            Toast.makeText(context, "Playlist dimuat ke editor", Toast.LENGTH_SHORT).show()
+        }.onFailure { error ->
+            Toast.makeText(context, "Gagal membaca file: " + error.message, Toast.LENGTH_LONG).show()
+        }
+    }
+    val exportFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-mpegurl")) { uri: Uri? ->
+        if (uri != null) runCatching {
+            context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(content) }
+                ?: error("File tujuan tidak dapat ditulis")
+        }.onSuccess {
+            Toast.makeText(context, "Playlist berhasil diekspor", Toast.LENGTH_SHORT).show()
+        }.onFailure { error ->
+            Toast.makeText(context, "Gagal mengekspor: " + error.message, Toast.LENGTH_LONG).show()
+        }
+    }
     Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
         StudioBack("Playlist Studio", back)
         Text("Editor M3U", color = Color.White, fontWeight = FontWeight.SemiBold)
-        Text("Tempel atau susun daftar URL audio. Baris komentar #EXTINF dapat memuat judul.", color = Color.Gray, fontSize = 12.sp)
+        Text("Buka file M3U, edit daftar, lalu ekspor kembali. Baris #EXTINF menyimpan metadata judul.", color = Color.Gray, fontSize = 12.sp)
         Spacer(Modifier.height(10.dp))
-        StudioEditor(content, { content = it }, "Konten M3U", 12)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { importFile.launch(arrayOf("audio/x-mpegurl", "application/vnd.apple.mpegurl", "text/plain", "*/*")) }) { Text("Impor file") }
+            Button(onClick = { exportFile.launch("Muzelyx-Playlist.m3u") }, colors = ButtonDefaults.buttonColors(containerColor = StudioGreen)) {
+                Text("Ekspor M3U", color = Color.Black, fontWeight = FontWeight.Bold)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        StudioEditor(content, { content = it }, "#EXTM3U", 12)
         Spacer(Modifier.height(10.dp))
-        Text("$count entri URL terdeteksi", color = StudioGreen, fontWeight = FontWeight.Bold)
-        OutlinedButton(onClick = { content = "#EXTM3U\n" }) { Text("Kosongkan") }
-        Text("Editor ini belum mengimpor file ke pustaka atau memutar URL.", color = Color.Gray, fontSize = 12.sp)
+        Text(entries.size.toString() + " entri • " + validEntries.size.toString() + " URL dikenali", color = StudioGreen, fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { content = "#EXTM3U\n" }) { Text("Kosongkan", color = Color.White) }
+            TextButton(onClick = {
+                content = content.lineSequence().map { it.trim() }
+                    .filter { it.startsWith("#") || it.startsWith("https://") || it.startsWith("http://") || it.startsWith("content://") || it.startsWith("file://") }
+                    .joinToString("\n")
+            }) { Text("Bersihkan entri", color = StudioGreen) }
+        }
+        Text("Catatan: impor di sini memuat file ke editor. Menambahkan entri langsung ke antrean/pustaka pemutar memerlukan integrasi playlist tersendiri.", color = Color.Gray, fontSize = 11.sp)
     }
 }
 
