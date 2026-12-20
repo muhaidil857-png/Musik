@@ -272,3 +272,75 @@ elif new_import not in store_source:
 store_file.write_text(store_source, encoding="utf-8")
 print("- persist and back up total local track-start count")
 
+
+
+# Install manual LRC save/export helpers into the inherited lyrics resolver.
+lyrics_file = root / "app/src/main/java/com/simplemusic/app/Lyrics.kt"
+lyrics_source = lyrics_file.read_text(encoding="utf-8")
+lyrics_anchor = "    suspend fun fetch(title: String, artist: String, durationSec: Long): Lyrics? {"
+lyrics_methods = """    fun saveManual(title: String, artist: String, durationSec: Long, lrcText: String): Boolean {
+        val t = cleanTitle(title)
+        val a = cleanArtist(artist)
+        if (t.isBlank()) return false
+        val parsed = parseLrc(lrcText, "Manual LRC") ?: return false
+        val key = "\${t.lowercase()}|\${a.lowercase()}|\${durationSec}"
+        val manual = Lyrics(parsed.lines, true, "Manual LRC")
+        cache[key] = manual
+        writePersisted(key, manual)
+        return true
+    }
+
+    fun toLrc(lyrics: Lyrics): String = lyrics.lines
+        .filter { it.timeMs >= 0L }
+        .joinToString("\\n") { line ->
+            val centiseconds = (line.timeMs % 1000L) / 10L
+            val totalSeconds = line.timeMs / 1000L
+            val minutes = totalSeconds / 60L
+            val seconds = totalSeconds % 60L
+            "[%02d:%02d.%02d]%s".format(java.util.Locale.US, minutes, seconds, centiseconds, line.text)
+        }
+
+"""
+if lyrics_anchor not in lyrics_source:
+    if lyrics_methods.strip() not in lyrics_source:
+        raise SystemExit("Patch anchor not found: add manual LRC methods")
+else:
+    lyrics_source = lyrics_source.replace(lyrics_anchor, lyrics_methods + lyrics_anchor, 1)
+    lyrics_file.write_text(lyrics_source, encoding="utf-8")
+    print("- add manual LRC save/export with persistent cache priority")
+
+# Allow the Studio editor to refresh lyrics for the current track after saving a sidecar.
+view_model = root / "app/src/main/java/com/simplemusic/app/MusicViewModel.kt"
+vm_source = view_model.read_text(encoding="utf-8")
+load_block = """    fun loadLyrics() {
+        val s = current ?: return
+        if (lyricsFor == s.id) return
+        lyricsFor = s.id
+        lyrics = null
+        lyricsLoading = true
+        val dur = if (durationMs > 0) durationMs / 1000 else s.duration
+        viewModelScope.launch {
+            val r = try {
+                LyricsRepo.fetch(s.title, s.artist, dur)
+            } catch (e: Exception) {
+                null
+            }
+            if (lyricsFor == s.id) {
+                lyrics = r
+                lyricsLoading = false
+            }
+        }
+    }
+"""
+reload_block = load_block + """
+    fun reloadLyrics() {
+        lyricsFor = null
+        loadLyrics()
+    }
+"""
+if load_block in vm_source:
+    vm_source = vm_source.replace(load_block, reload_block, 1)
+elif reload_block not in vm_source:
+    raise SystemExit("Patch anchor not found: add reloadLyrics")
+view_model.write_text(vm_source, encoding="utf-8")
+print("- add current-track lyric reload after manual edit")
