@@ -247,11 +247,11 @@ fun MuzelyxStudioScreen(vm: MusicViewModel) {
                     }, enabled = songs.isNotEmpty()) { Text("Putar", color = StudioGreen) }
                     TextButton(onClick = {
                         content = buildString {
-                            append("#EXTM3U\\n")
+                            append("#EXTM3U\n")
                             songs.forEach { song ->
-                                append("#EXTINF:${song.duration},${song.artist} - ${song.title}\\n")
+                                append("#EXTINF:${song.duration},${song.artist} - ${song.title}\n")
                                 append(if (song.id.startsWith("local:")) LocalMusic.uriOf(song.id).toString() else song.id)
-                                append('\\n')
+                                append('\n')
                             }
                         }
                         importSummary = "Playlist \"$name\" dimuat ke editor M3U untuk diekspor."
@@ -264,7 +264,7 @@ fun MuzelyxStudioScreen(vm: MusicViewModel) {
         StudioEditor(content, { content = it }, "#EXTM3U", 10)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { exportFile.launch("Muzelyx-Playlist.m3u") }) { Text("Simpan file M3U") }
-            TextButton(onClick = { content = "#EXTM3U\\n"; importSummary = "" }) { Text("Kosongkan", color = StudioGreen) }
+            TextButton(onClick = { content = "#EXTM3U\n"; importSummary = "" }) { Text("Kosongkan", color = StudioGreen) }
         }
         Text("Ekspor playlist lokal memakai URI MediaStore Android. Aplikasi lain mungkin memerlukan izin media yang sesuai untuk membukanya.", color = Color.Gray, fontSize = 11.sp)
     }
