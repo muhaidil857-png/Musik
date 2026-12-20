@@ -25,20 +25,6 @@ jobs:
           if [ -f "$WORKDIR/patch_project.py" ]; then
             python3 "$WORKDIR/patch_project.py" "$WORKDIR"
           fi
-      - name: Audit titik integrasi playback dan lirik
-        run: |
-          echo "===== SOURCE INDEX ====="
-          find "$WORKDIR/app/src/main/java/com/simplemusic/app" -maxdepth 1 -type f -printf '%f\\n' | sort
-          echo "===== REPO RESOLVE ====="
-          grep -n -A90 -B8 -E 'fun resolve|suspend fun resolve|fun invalidate|lastReport' "$WORKDIR/app/src/main/java/com/simplemusic/app/Repo.kt" || true
-          echo "===== LYRICS UI ====="
-          grep -Rni -E 'Lyrics|lyrics|LyricLine|lyricsLoading' "$WORKDIR/app/src/main/java/com/simplemusic/app" --include='*.kt' | head -100 || true
-          echo "===== DYNAMIC ISLAND SOURCE ====="
-          sed -n '1,300p' "$WORKDIR/app/src/main/java/com/simplemusic/app/Island.kt"
-          echo "===== ISLAND / OVERLAY REFERENCES ====="
-          grep -Rni -E 'island|overlay|WindowManager|TYPE_APPLICATION_OVERLAY|SYSTEM_ALERT_WINDOW' "$WORKDIR/app/src/main/java/com/simplemusic/app" --include='*.kt' | head -220 || true
-          echo "===== MANIFEST PERMISSIONS ====="
-          grep -Rni -E 'SYSTEM_ALERT_WINDOW|FOREGROUND_SERVICE|POST_NOTIFICATIONS|<activity|<service' "$WORKDIR/app/src/main" --include='AndroidManifest.xml' || true
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -53,16 +39,16 @@ jobs:
         working-directory: ${{ env.WORKDIR }}
         run: gradle assembleDebug --no-daemon --stacktrace
       - name: Salin APK
-        run: cp "$WORKDIR/app/build/outputs/apk/debug/app-debug.apk" Auralis.apk
+        run: cp "$WORKDIR/app/build/outputs/apk/debug/app-debug.apk" Muzelyx.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Auralis-apk
-          path: Auralis.apk
+          name: Muzelyx-apk
+          path: Muzelyx.apk
       - name: Rilis APK dari branch utama
         if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         continue-on-error: true
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Auralis build ${{ github.run_number }}
-          files: Auralis.apk
+          name: Muzelyx build ${{ github.run_number }}
+          files: Muzelyx.apk
