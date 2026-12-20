@@ -28,6 +28,12 @@ jobs:
             echo "===== SOURCE: $f ====="
             sed -n '1,260p' "$WORKDIR/$f" 2>/dev/null || true
           done
+          echo "===== SOURCE INDEX ====="
+          find "$WORKDIR/app/src/main/java/com/simplemusic/app" -maxdepth 1 -type f -printf '%f\\n' | sort
+          echo "===== REPO RESOLVE IMPLEMENTATION ====="
+          grep -n -A115 -B15 -E 'fun resolve|suspend fun resolve|fun invalidate|lastReport' "$WORKDIR/app/src/main/java/com/simplemusic/app/Repo.kt" || true
+          echo "===== LYRICS UI REFERENCES ====="
+          grep -Rni -E 'Lyrics|lyrics|LyricLine|lyricsLoading' "$WORKDIR/app/src/main/java/com/simplemusic/app" --include='*.kt' | head -120 || true
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
