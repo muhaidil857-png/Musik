@@ -1,0 +1,26 @@
+Auralis — Third-party notices
+================================
+
+Auralis source code and inherited application code:
+- License: GNU General Public License v3.0 or later (GPL-3.0-or-later).
+- The complete license text is distributed in the repository as LICENSE, where present.
+
+Bundled/open-source libraries:
+- AndroidX Media3 (ExoPlayer and MediaSession): Apache License 2.0
+  https://www.apache.org/licenses/LICENSE-2.0
+- AndroidX and Jetpack Compose: Apache License 2.0
+  https://www.apache.org/licenses/LICENSE-2.0
+- OkHttp: Apache License 2.0
+  https://www.apache.org/licenses/LICENSE-2.0
+- Coil: Apache License 2.0
+  https://www.apache.org/licenses/LICENSE-2.0
+- Kotlin Coroutines: Apache License 2.0
+  https://www.apache.org/licenses/LICENSE-2.0
+- NewPipeExtractor: GNU General Public License v3.0 or later (GPL-3.0-or-later)
+  https://www.gnu.org/licenses/gpl-3.0.html
+
+External metadata/lyrics services:
+- LRCLIB and Lyrics.ovh are accessed over HTTPS at runtime; their services and returned content are not bundled as application code.
+- Lyrics and recordings may remain protected by copyright even when a lookup API is publicly accessible. Personal use does not grant redistribution rights.
+
+This list is a project-level summary, not a substitute for the full license texts and notices supplied by each upstream project. Review upstream notices when changing dependency versions.

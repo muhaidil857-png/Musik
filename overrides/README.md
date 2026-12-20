@@ -1,4 +1,4 @@
-# Musik 3.0
+# Auralis 3.1
 
 Pemutar musik Android berbasis Kotlin dan Jetpack Compose dengan antarmuka gelap bergaya Spotify.
 
@@ -7,17 +7,17 @@ Pemutar musik Android berbasis Kotlin dan Jetpack Compose dengan antarmuka gelap
 - Beranda bergaya Spotify dengan sapaan dinamis, akses cepat ke Favorit, Riwayat, Koleksi, dan Jelajahi.
 - Navigasi bawah yang disederhanakan.
 - Tampilan pemutar, mini-player, Dynamic Island, dan kontrol musik tetap dipertahankan.
-- Pencarian, playlist, favorit, riwayat, lirik, equalizer, unduhan, dan pemutaran latar belakang tetap berasal dari basis kode NadaKu.
+- Pencarian, playlist, favorit, riwayat, lirik, equalizer, unduhan, dan pemutaran latar belakang tetap berasal dari basis kode Auralis.
 - Tidak ada SDK iklan yang ditambahkan oleh pembaruan ini.
 
 ## Build APK
 
-GitHub Actions menjalankan workflow **Build APK** pada branch utama dan branch `rebuild/**`.
+GitHub Actions menjalankan workflow **Build APK** pada branch utama, `rebuild/**`, dan `feature/**`.
 
 1. Buka tab **Actions**.
 2. Pilih workflow **Build APK**.
 3. Buka hasil build yang berhasil.
-4. Unduh artifact **NadaKu-apk**.
+4. Unduh artifact **Auralis-apk**.
 
 ## Privasi dan lisensi
 

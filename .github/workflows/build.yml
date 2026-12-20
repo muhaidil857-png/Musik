@@ -1,7 +1,7 @@
 name: Build APK
 on:
   push:
-    branches: [main, master, "rebuild/**"]
+    branches: [main, master, "rebuild/**", "feature/**"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -22,6 +22,17 @@ jobs:
           else
             echo "Tidak ada project.zip atau settings.gradle.kts di repo"; exit 1
           fi
+          if [ -f "$WORKDIR/patch_project.py" ]; then
+            python3 "$WORKDIR/patch_project.py" "$WORKDIR"
+          fi
+      - name: Audit titik integrasi playback dan lirik
+        run: |
+          echo "===== SOURCE INDEX ====="
+          find "$WORKDIR/app/src/main/java/com/simplemusic/app" -maxdepth 1 -type f -printf '%f\\n' | sort
+          echo "===== REPO RESOLVE ====="
+          grep -n -A90 -B8 -E 'fun resolve|suspend fun resolve|fun invalidate|lastReport' "$WORKDIR/app/src/main/java/com/simplemusic/app/Repo.kt" || true
+          echo "===== LYRICS UI ====="
+          grep -Rni -E 'Lyrics|lyrics|LyricLine|lyricsLoading' "$WORKDIR/app/src/main/java/com/simplemusic/app" --include='*.kt' | head -100 || true
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -36,16 +47,16 @@ jobs:
         working-directory: ${{ env.WORKDIR }}
         run: gradle assembleDebug --no-daemon --stacktrace
       - name: Salin APK
-        run: cp "$WORKDIR/app/build/outputs/apk/debug/app-debug.apk" NadaKu.apk
+        run: cp "$WORKDIR/app/build/outputs/apk/debug/app-debug.apk" Auralis.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: NadaKu-apk
-          path: NadaKu.apk
+          name: Auralis-apk
+          path: Auralis.apk
       - name: Rilis APK dari branch utama
         if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         continue-on-error: true
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: NadaKu build ${{ github.run_number }}
-          files: NadaKu.apk
+          name: Auralis build ${{ github.run_number }}
+          files: Auralis.apk
