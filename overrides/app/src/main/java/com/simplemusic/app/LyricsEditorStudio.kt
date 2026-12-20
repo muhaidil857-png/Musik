@@ -61,7 +61,7 @@ fun LyricsEditorStudio(vm: MusicViewModel, back: () -> Unit) {
         Modifier.fillMaxWidth().padding(horizontal = 18.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        StudioBack("LRC Editor", back)
+        LyricsEditorBack("LRC Editor", back)
         Text("Editor lirik tersinkron", color = Color.White, fontWeight = FontWeight.SemiBold)
         if (song == null) {
             Text("Putar lagu terlebih dahulu untuk mengedit atau menyimpan lirik.", color = Color.Gray, fontSize = 13.sp)
@@ -127,5 +127,16 @@ fun LyricsEditorStudio(vm: MusicViewModel, back: () -> Unit) {
         }
         if (status.isNotBlank()) Text(status, color = Color.LightGray, fontSize = 12.sp)
         Spacer(Modifier.height(18.dp))
+    }
+}
+
+@Composable
+private fun LyricsEditorBack(title: String, back: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        TextButton(onClick = back) { Text("‹ Kembali", color = Color(0xFF1ED760)) }
+        Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
     }
 }
