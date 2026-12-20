@@ -8,6 +8,8 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.*
@@ -26,7 +28,7 @@ private val StudioGreen = Color(0xFF1ED760)
 private val StudioPanel = Color(0xFF080808)
 
 @Composable
-fun MuzelyxStudioScreen() {
+fun MuzelyxStudioScreen(vm: MusicViewModel) {
     var page by remember { mutableStateOf("home") }
     Column(Modifier.fillMaxSize().background(Color.Black)) {
         Column(Modifier.padding(start = 20.dp, top = 54.dp, end = 20.dp, bottom = 18.dp)) {
@@ -38,6 +40,7 @@ fun MuzelyxStudioScreen() {
             "playlist" -> PlaylistStudio { page = "home" }
             "notes" -> NotesStudio { page = "home" }
             "lyrics-cache" -> LyricsCacheStudio { page = "home" }
+            "stats" -> ListeningStatsStudio(vm) { page = "home" }
             else -> Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.fillMaxWidth().background(Color(0xFF050505), RoundedCornerShape(16.dp)).padding(18.dp)) {
                     Text("YOUR MUSIC WORKSPACE", color = StudioGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -49,6 +52,7 @@ fun MuzelyxStudioScreen() {
                 StudioCard("Playlist Studio", "Editor daftar putar M3U", "≡") { page = "playlist" }
                 StudioCard("Lyrics Notebook", "Simpan catatan musik di perangkat", "♫") { page = "notes" }
                 StudioCard("Lyrics Cache", "Kelola lirik offline yang tersimpan", "▤") { page = "lyrics-cache" }
+                StudioCard("Listening Stats", "Lihat peringkat lagu dan riwayat terbaru", "◷") { page = "stats" }
                 Text("Studio menyimpan alat musik dan cache secara lokal di perangkat.", color = Color.Gray, fontSize = 12.sp)
             }
         }
@@ -228,5 +232,74 @@ fun MuzelyxStudioScreen() {
                 textContentColor = Color.LightGray
             )
         }
+    }
+}
+
+
+@Composable private fun ListeningStatsStudio(vm: MusicViewModel, back: () -> Unit) {
+    val ranked = vm.topPlayed.take(20)
+    val recent = vm.history.take(8)
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 18.dp)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        StudioBack("Listening Stats", back)
+        Text(
+            "Peringkat lagu dan riwayat terbaru diambil dari data lokal. Halaman ini tidak mengukur durasi mendengarkan.",
+            color = Color.LightGray, fontSize = 12.sp
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatsMetric("RANKED SONGS", ranked.size.toString(), Modifier.weight(1f))
+            StatsMetric("RECENT HISTORY", recent.size.toString(), Modifier.weight(1f))
+        }
+        Column(
+            Modifier.fillMaxWidth().background(StudioPanel, RoundedCornerShape(14.dp)).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("TOP TRACKS", color = StudioGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            if (ranked.isEmpty()) {
+                Text("Belum ada statistik. Putar beberapa lagu untuk mulai mengumpulkan data.", color = Color.Gray, fontSize = 13.sp)
+            } else {
+                ranked.forEachIndexed { index, song ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(String.format(java.util.Locale.US, "%02d", index + 1), color = StudioGreen, fontSize = 12.sp, modifier = Modifier.width(28.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(song.title, color = Color.White, fontSize = 13.sp, maxLines = 1)
+                            Text(song.artist, color = Color.Gray, fontSize = 11.sp, maxLines = 1)
+                        }
+                    }
+                }
+            }
+            Text("Peringkat menyimpan hingga 100 lagu teratas.", color = Color.Gray, fontSize = 10.sp)
+        }
+        Column(
+            Modifier.fillMaxWidth().background(StudioPanel, RoundedCornerShape(14.dp)).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("RECENTLY PLAYED", color = StudioGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            if (recent.isEmpty()) {
+                Text("Riwayat pemutaran masih kosong.", color = Color.Gray, fontSize = 13.sp)
+            } else {
+                recent.forEachIndexed { index, song ->
+                    Column {
+                        Text(song.title, color = Color.White, fontSize = 13.sp, maxLines = 1)
+                        Text(song.artist, color = Color.Gray, fontSize = 11.sp, maxLines = 1)
+                    }
+                    if (index != recent.lastIndex) Divider(color = Color(0xFF242424))
+                }
+            }
+        }
+        Text("Privasi: statistik disimpan secara lokal dan tidak dikirim ke server.", color = Color.Gray, fontSize = 11.sp)
+    }
+}
+
+@Composable private fun StatsMetric(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier.background(StudioPanel, RoundedCornerShape(14.dp)).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(label, color = Color.Gray, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        Text(value, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
     }
 }

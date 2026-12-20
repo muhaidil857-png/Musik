@@ -17,7 +17,7 @@ Muzelyx adalah pemutar musik Android berbasis Kotlin, Jetpack Compose, dan Andro
 - Pencarian katalog dan halaman artis/album.
 - Lirik LRCLIB dengan fallback teks biasa Lyrics.ovh; lirik tersinkronisasi per baris.
 - Equalizer, Dynamic Island, dan pengaturan overlay.
-- Chord Studio, Playlist Studio (editor M3U), dan Lyrics Notebook lokal.
+- Chord Studio, Playlist Studio (editor M3U), Lyrics Notebook, dan Listening Stats lokal (peringkat lagu teratas dan riwayat terbaru).
 
 ## Sasaran kesetaraan fitur dengan Auralis
 
@@ -32,7 +32,7 @@ Daftar berikut merupakan sasaran pengembangan, bukan klaim bahwa semuanya sudah 
 7. Listen Together dan kontrol lintas perangkat hanya jika backend, autentikasi, keamanan, serta sinkronisasi real-time tersedia.
 8. Pengaturan sederhana: tampilan, kualitas audio, lirik, penyimpanan, privasi, dan backup/restore.
 
-## Batasan integrasi
+Halaman Listening Stats menampilkan peringkat lagu yang sudah diputar dan riwayat terbaru dari data lokal yang telah tersedia. Halaman ini tidak mengklaim menghitung durasi dengar atau persentase lagu yang selesai.\n\n## Batasan integrasi
 
 - Fitur yang membutuhkan akun, server, API key, layanan cloud, atau layanan eksternal tidak akan ditampilkan sebagai fitur aktif sebelum konfigurasi dan backend tersedia.
 - Ketersediaan YouTube Music dan sumber pihak ketiga dapat berubah karena kebijakan penyedia dan perubahan teknis.
