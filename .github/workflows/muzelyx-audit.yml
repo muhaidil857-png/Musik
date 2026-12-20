@@ -25,7 +25,7 @@ jobs:
           grep -qi 'Version 3' "$license_file"
           echo "Root bundled license: GPL-3.0 detected"
           echo "Bundled license and notice files:"
-          find _audit -type f \\( -iname 'LICENSE' -o -iname 'LICENSE.*' -o -iname 'COPYING*' -o -iname 'NOTICE*' \\) -printf '%P\\n' | sort | head -100
+          find _audit -type f \( -iname 'LICENSE' -o -iname 'LICENSE.*' -o -iname 'COPYING*' -o -iname 'NOTICE*' \) -printf '%P\n' | sort | head -100
           echo "SPDX identifier counts (identifiers only):"
           grep -RhoE 'SPDX-License-Identifier: [^*]+' _audit --include='*.kt' --include='*.java' --include='*.kts' --include='*.gradle' 2>/dev/null | sort | uniq -c || true
           echo "NewPipe dependency declaration locations:"
