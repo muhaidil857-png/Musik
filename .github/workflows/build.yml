@@ -22,18 +22,14 @@ jobs:
           else
             echo "Tidak ada project.zip atau settings.gradle.kts di repo"; exit 1
           fi
-      - name: Audit sumber untuk pengembangan
+      - name: Audit titik integrasi playback dan lirik
         run: |
-          for f in app/src/main/AndroidManifest.xml app/build.gradle.kts app/src/main/java/com/simplemusic/app/PlayerService.kt app/src/main/java/com/simplemusic/app/MusicViewModel.kt app/src/main/java/com/simplemusic/app/AudioFx.kt app/src/main/java/com/simplemusic/app/Lyrics.kt app/src/main/java/com/simplemusic/app/DownloaderImpl.kt app/src/main/java/com/simplemusic/app/Piped.kt app/src/main/java/com/simplemusic/app/LocalMusic.kt app/src/main/java/com/simplemusic/app/Net.kt app/src/main/java/com/simplemusic/app/Repo.kt; do
-            echo "===== SOURCE: $f ====="
-            sed -n '1,260p' "$WORKDIR/$f" 2>/dev/null || true
-          done
           echo "===== SOURCE INDEX ====="
           find "$WORKDIR/app/src/main/java/com/simplemusic/app" -maxdepth 1 -type f -printf '%f\\n' | sort
-          echo "===== REPO RESOLVE IMPLEMENTATION ====="
-          grep -n -A115 -B15 -E 'fun resolve|suspend fun resolve|fun invalidate|lastReport' "$WORKDIR/app/src/main/java/com/simplemusic/app/Repo.kt" || true
-          echo "===== LYRICS UI REFERENCES ====="
-          grep -Rni -E 'Lyrics|lyrics|LyricLine|lyricsLoading' "$WORKDIR/app/src/main/java/com/simplemusic/app" --include='*.kt' | head -120 || true
+          echo "===== REPO RESOLVE ====="
+          grep -n -A90 -B8 -E 'fun resolve|suspend fun resolve|fun invalidate|lastReport' "$WORKDIR/app/src/main/java/com/simplemusic/app/Repo.kt" || true
+          echo "===== LYRICS UI ====="
+          grep -Rni -E 'Lyrics|lyrics|LyricLine|lyricsLoading' "$WORKDIR/app/src/main/java/com/simplemusic/app" --include='*.kt' | head -100 || true
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
