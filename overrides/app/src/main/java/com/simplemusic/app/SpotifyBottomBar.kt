@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
-import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -20,8 +20,8 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun SpotifyBottomBar(vm: MusicViewModel) {
-    val labels = listOf("Beranda", "Jelajahi", "Koleksi", "Studio")
-    val icons = listOf(Icons.Filled.Home, Icons.Filled.Search, Icons.Filled.LibraryMusic, Icons.Filled.GraphicEq)
+    val labels = listOf("Beranda", "Jelajahi", "Koleksi", "Lainnya")
+    val icons = listOf(Icons.Filled.Home, Icons.Filled.Search, Icons.Filled.LibraryMusic, Icons.Filled.MoreHoriz)
     NavigationBar(
         modifier = Modifier.fillMaxWidth().height(66.dp),
         containerColor = Color.Black,
