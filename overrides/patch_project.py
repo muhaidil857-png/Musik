@@ -148,8 +148,23 @@ overlay_replacements = [
         "show seek bar only while expanded",
     ),
     (
-        "            LyricsTracker.ensure(\\n                item.mediaId,\\n                songTitle,\\n                item.mediaMetadata.artist?.toString() ?: \\"\\",\\n                dur\\n            )\\n",
-        "            if (lyricRequestedFor != item.mediaId) {\\n                LyricsTracker.ensure(\\n                    item.mediaId,\\n                    songTitle,\\n                    item.mediaMetadata.artist?.toString() ?: \\"\\",\\n                    dur\\n                )\\n                lyricRequestedFor = item.mediaId\\n            }\\n",
+        """            LyricsTracker.ensure(
+                item.mediaId,
+                songTitle,
+                item.mediaMetadata.artist?.toString() ?: "",
+                dur
+            )
+""",
+        """            if (lyricRequestedFor != item.mediaId) {
+                LyricsTracker.ensure(
+                    item.mediaId,
+                    songTitle,
+                    item.mediaMetadata.artist?.toString() ?: "",
+                    dur
+                )
+                lyricRequestedFor = item.mediaId
+            }
+""",
         "avoid requesting the same track lyrics on every 350ms overlay tick",
     ),
     (
