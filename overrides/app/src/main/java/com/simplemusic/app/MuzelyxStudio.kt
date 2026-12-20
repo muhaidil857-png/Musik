@@ -176,6 +176,10 @@ fun MuzelyxStudioScreen(vm: MusicViewModel) {
         val matched = ArrayList<Song>()
         var skipped = 0
         parsed.forEach { (info, source) ->
+            if (source.startsWith("http://", true) || source.startsWith("https://", true)) {
+                skipped++
+                return@forEach
+            }
             val infoParts = info.split(Regex("\\s+-\\s+"), limit = 2)
             val metaTitle = if (infoParts.size == 2) infoParts[1] else info
             val metaArtist = if (infoParts.size == 2) infoParts[0] else ""
