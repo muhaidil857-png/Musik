@@ -200,6 +200,14 @@ if "fun setSleepFadeEnabled(enabled: Boolean)" not in vm:
     if fade_toggle_anchor not in vm:
         raise SystemExit("MusicViewModel end-track method anchor not found")
     vm = vm.replace(fade_toggle_anchor, fade_toggle_method + fade_toggle_anchor, 1)
+vm = vm.replace(
+    """    fun setSleepAfterTrack() {
+        sleepJob?.cancel()""",
+    """    fun setSleepAfterTrack() {
+        PlaybackFade.cancel()
+        sleepJob?.cancel()""",
+    1
+)
 vm_path.write_text(vm, encoding="utf-8")
 
 # Expose the opt-in fade setting in the existing timer dropdown.
