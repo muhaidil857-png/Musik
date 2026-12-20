@@ -47,6 +47,14 @@ jobs:
           sed -n '935,985p' "$WORKDIR/app/src/main/java/com/simplemusic/app/MusicViewModel.kt"
           echo '--- Store playlist persistence implementation ---'
           sed -n '55,90p' "$WORKDIR/app/src/main/java/com/simplemusic/app/Store.kt"
+          echo '--- local audio support in Repo ---'
+          grep -nE 'local:|setUri\(|setMediaId\(|ContentResolver|openFileDescriptor|resolveStream|fun .*local' "$WORKDIR/app/src/main/java/com/simplemusic/app/Repo.kt" || true
+          echo '--- local playback source implementation ---'
+          grep -n -B 8 -A 18 'local:' "$WORKDIR/app/src/main/java/com/simplemusic/app/Repo.kt" || true
+          echo '--- MusicViewModel imports and playlist state ---'
+          sed -n '1,115p' "$WORKDIR/app/src/main/java/com/simplemusic/app/MusicViewModel.kt"
+          echo '--- local scanner mapping ---'
+          sed -n '870,890p' "$WORKDIR/app/src/main/java/com/simplemusic/app/MusicViewModel.kt"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
