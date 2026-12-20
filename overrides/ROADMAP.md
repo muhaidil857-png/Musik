@@ -28,7 +28,7 @@ This file is the durable project brief for continuing development even if the ch
 
 ## Priority implementation plan
 ### P0 — Stability and core player
-- [ ] Test local playback, supported online playback, pause/resume, seek, next/previous, queue reorder, queue persistence, notification controls, background playback, headset controls, and Dynamic Island on a physical Android device.
+- [ ] Test local playback, supported online playback, pause/resume, seek, next/previous, queue reorder, queue persistence/recovery, notification controls, background playback, headset controls, and Dynamic Island on a physical Android device.
 - [ ] Audit every screen, dialog, sheet, and system overlay for AMOLED-black backgrounds and legible contrast.
 - [ ] Add graceful loading, empty, offline, and error states.
 - [ ] Verify Android 8+ behavior and current target SDK behavior; test on real devices before calling a release stable.
@@ -49,7 +49,8 @@ This file is the durable project brief for continuing development even if the ch
 - [ ] Download manager with progress, cancellation, storage controls, and offline availability.
 - [x] Sleep timer with end-of-track option, visible MM:SS remaining time, cancellation, optional 10-second fade-out, and playback-service-owned background behavior; physical-device validation remains outstanding.
 - [ ] Gapless playback and crossfade only where supported by the active Media3 player, source format, and output route; avoid claiming bit-perfect or gapless behavior without tests.
-- [ ] Queue recovery and artwork cache controls.
+- [x] Persist cleared queues and checkpoint the current queue position every five seconds while the app's playback polling is active; background-service-owned checkpointing and physical restart validation remain outstanding.
+- [ ] Artwork cache controls.
 - [ ] Cross-service playlist sync only through supported provider APIs and compliant authentication.
 
 ### P3 — Listening intelligence
