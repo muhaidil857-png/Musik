@@ -8,19 +8,17 @@ root = Path(sys.argv[1]).resolve()
 # Improve sleep timer controls: live countdown and additional duration presets.
 view_model = root / "app/src/main/java/com/simplemusic/app/MusicViewModel.kt"
 vm_source = view_model.read_text(encoding="utf-8")
-old_state = """    var sleepEndsAt by mutableLongStateOf(0L)
-    private var sleepJob: Job? = null
-"""
-new_state = """    var sleepEndsAt by mutableLongStateOf(0L)
+state_anchor = """    var sleepEndsAt by mutableLongStateOf(0L)
         private set
-    var sleepRemainingMs by mutableLongStateOf(0L)
-        private set
-    private var sleepJob: Job? = null
 """
-if old_state in vm_source:
-    vm_source = vm_source.replace(old_state, new_state, 1)
-elif new_state not in vm_source:
-    raise SystemExit("Patch anchor not found: sleep timer state")
+remaining_state = """    var sleepRemainingMs by mutableLongStateOf(0L)
+        private set
+"""
+if remaining_state not in vm_source:
+    if state_anchor not in vm_source:
+        raise SystemExit("Patch anchor not found: sleep timer state")
+    vm_source = vm_source.replace(state_anchor, state_anchor + remaining_state, 1)
+
 old_method = """    fun setSleep(minutes: Int) {
         sleepJob?.cancel()
         if (minutes <= 0) {
