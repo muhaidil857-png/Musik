@@ -106,13 +106,13 @@ def overlay_replace(source, old, new, description):
 ov = overlay_replace(
     ov,
     "import android.widget.ImageView",
-    "import android.widget.ImageView\\nimport android.widget.SeekBar",
+    "import android.widget.ImageView\nimport android.widget.SeekBar",
     "add SeekBar import",
 )
 ov = overlay_replace(
     ov,
     "    private var playBtn: ImageButton? = null",
-    "    private var playBtn: ImageButton? = null\\n    private var progressBar: SeekBar? = null\\n    private var lyricRequestedFor: String? = null",
+    "    private var playBtn: ImageButton? = null\n    private var progressBar: SeekBar? = null\n    private var lyricRequestedFor: String? = null",
     "add seek bar state",
 )
 ov = overlay_replace(
@@ -149,13 +149,13 @@ ov = overlay_replace(
 ov = overlay_replace(
     ov,
     "            playBtn = pb",
-    "            playBtn = pb\\n            progressBar = seek\\n            lyricRequestedFor = null",
+    "            playBtn = pb\n            progressBar = seek\n            lyricRequestedFor = null",
     "retain seek bar reference",
 )
 ov = overlay_replace(
     ov,
     "        controls?.visibility = if (v) View.VISIBLE else View.GONE",
-    "        controls?.visibility = if (v) View.VISIBLE else View.GONE\\n        progressBar?.visibility = if (v) View.VISIBLE else View.GONE",
+    "        controls?.visibility = if (v) View.VISIBLE else View.GONE\n        progressBar?.visibility = if (v) View.VISIBLE else View.GONE",
     "show seek bar while expanded",
 )
 ov = overlay_replace(
