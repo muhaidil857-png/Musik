@@ -52,7 +52,7 @@ fun MuzelyxStudioScreen(vm: MusicViewModel) {
                 StudioCard("Playlist Studio", "Editor daftar putar M3U", "≡") { page = "playlist" }
                 StudioCard("Lyrics Notebook", "Simpan catatan musik di perangkat", "♫") { page = "notes" }
                 StudioCard("Lyrics Cache", "Kelola lirik offline yang tersimpan", "▤") { page = "lyrics-cache" }
-                StudioCard("Listening Stats", "Lihat lagu teratas dan jumlah pemutaran lokal", "◷") { page = "stats" }
+                StudioCard("Listening Stats", "Lihat peringkat lagu dan riwayat terbaru", "◷") { page = "stats" }
                 Text("Studio menyimpan alat musik dan cache secara lokal di perangkat.", color = Color.Gray, fontSize = 12.sp)
             }
         }
@@ -246,7 +246,7 @@ fun MuzelyxStudioScreen(vm: MusicViewModel) {
     ) {
         StudioBack("Listening Stats", back)
         Text(
-            "Statistik dihitung di perangkat ini. Satu hitungan bertambah setiap kali lagu mulai diputar; ini bukan pengukuran durasi mendengarkan.",
+            "Peringkat lagu dan riwayat terbaru diambil dari data lokal. Halaman ini tidak mengukur durasi mendengarkan.",
             color = Color.LightGray, fontSize = 12.sp
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
