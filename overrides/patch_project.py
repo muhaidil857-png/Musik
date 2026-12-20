@@ -275,32 +275,34 @@ print("- persist and back up total local track-start count")
 # Expose a transparent local statistics model to the Studio screen.
 view_model = root / "app/src/main/java/com/simplemusic/app/MusicViewModel.kt"
 vm_source = view_model.read_text(encoding="utf-8")
-old_stats = """    var topPlayed by mutableStateOf(store.stats().sortedByDescending { it.second }.map { it.first }.take(100))
-        private set"""
-new_stats = """    var topPlayCounts by mutableStateOf(store.stats().sortedByDescending { it.second }.take(100))
-        private set
-    var topPlayed by mutableStateOf(topPlayCounts.map { it.first })
+
+stats_properties = """    var topPlayCounts by mutableStateOf(store.stats().sortedByDescending { it.second }.take(100))
         private set
     var totalPlayCount by mutableLongStateOf(store.totalPlays())
         private set
     var trackedTrackCount by mutableIntStateOf(store.stats().size)
-        private set"""
-if old_stats in vm_source:
-    vm_source = vm_source.replace(old_stats, new_stats, 1)
-elif new_stats not in vm_source:
-    raise SystemExit("Patch anchor not found: expose local play statistics")
+        private set
 
-old_bump_vm = """                store.bump(song)
-                topPlayed = store.stats().sortedByDescending { it.second }.map { it.first }.take(100)"""
-new_bump_vm = """                store.bump(song)
-                val rankedStats = store.stats().sortedByDescending { it.second }
+"""
+if "var topPlayCounts by" not in vm_source:
+    marker = "    var topPlayed by mutableStateOf("
+    at = vm_source.find(marker)
+    if at < 0:
+        raise SystemExit("Patch anchor not found: topPlayed property in MusicViewModel")
+    vm_source = vm_source[:at] + stats_properties + vm_source[at:]
+
+old_update = "                topPlayed = store.stats().sortedByDescending { it.second }.map { it.first }.take(100)"
+new_update = """                val rankedStats = store.stats().sortedByDescending { it.second }
                 topPlayCounts = rankedStats.take(100)
-                topPlayed = topPlayCounts.map { it.first }
+                topPlayed = rankedStats.take(100).map { it.first }
                 totalPlayCount = store.totalPlays()
                 trackedTrackCount = rankedStats.size"""
-if old_bump_vm in vm_source:
-    vm_source = vm_source.replace(old_bump_vm, new_bump_vm, 1)
-elif new_bump_vm not in vm_source:
-    raise SystemExit("Patch anchor not found: refresh local play statistics")
+if old_update in vm_source:
+    vm_source = vm_source.replace(old_update, new_update, 1)
+elif "topPlayCounts = rankedStats.take(100)" not in vm_source:
+    raise SystemExit("Patch anchor not found: refresh play statistics after track transition")
+
 view_model.write_text(vm_source, encoding="utf-8")
-print("- expose total play starts and top track counts to Compose")
+if not all(name in vm_source for name in ["topPlayCounts", "totalPlayCount", "trackedTrackCount"]):
+    raise SystemExit("Local statistics properties were not written")
+print("- expose total play starts, tracked tracks, and top track counts to Compose")
