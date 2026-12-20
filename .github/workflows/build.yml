@@ -1,52 +1,45 @@
 name: Build APK
-
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, "rebuild/**"]
   workflow_dispatch:
-
 permissions:
   contents: write
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - name: Siapkan sumber proyek
         run: |
           if [ -f settings.gradle.kts ]; then
             echo "WORKDIR=." >> "$GITHUB_ENV"
           elif [ -f project.zip ]; then
-            mkdir -p _proj && unzip -q -o project.zip -d _proj
+            mkdir -p _proj
+            unzip -q -o project.zip -d _proj
+            if [ -d overrides ]; then cp -a overrides/. _proj/; fi
             echo "WORKDIR=_proj" >> "$GITHUB_ENV"
           else
             echo "Tidak ada project.zip atau settings.gradle.kts di repo"; exit 1
           fi
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.11.1
-
       - name: Build APK
         working-directory: ${{ env.WORKDIR }}
         run: gradle assembleDebug --no-daemon --stacktrace
-
       - name: Salin APK
         run: cp "$WORKDIR/app/build/outputs/apk/debug/app-debug.apk" NadaKu.apk
-
       - uses: actions/upload-artifact@v4
         with:
           name: NadaKu-apk
           path: NadaKu.apk
-
-      - name: Rilis (unduh langsung dari tab Releases)
+      - name: Rilis APK dari branch utama
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         continue-on-error: true
         uses: softprops/action-gh-release@v2
         with:
