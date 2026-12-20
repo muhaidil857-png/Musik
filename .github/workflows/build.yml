@@ -37,9 +37,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p source-review
-          for f in PlayerService.kt MusicViewModel.kt Repo.kt Store.kt PlayerUi.kt MainActivity.kt; do
-            cp "$WORKDIR/app/src/main/java/com/simplemusic/app/$f" "source-review/$f"
-          done
+          find "$WORKDIR/app/src/main/java/com/simplemusic/app" -maxdepth 1 -type f -name '*.kt' -exec cp {} source-review/ \\;
           cp "$WORKDIR/patch_project.py" source-review/patch_project.py
           (cd source-review && sha256sum *.kt patch_project.py > SHA256SUMS)
       - name: Upload temporary source review artifact
