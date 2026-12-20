@@ -95,21 +95,30 @@ else:
 # Improve the system-level Dynamic Island without changing its permission model.
 overlay = root / "app/src/main/java/com/simplemusic/app/IslandOverlay.kt"
 ov = overlay.read_text(encoding="utf-8")
-overlay_replacements = [
-    (
-        "import android.widget.ImageView\\n",
-        "import android.widget.ImageView\\nimport android.widget.SeekBar\\n",
-        "import a seek bar for the expanded overlay",
-    ),
-    (
-        "    private var playBtn: ImageButton? = null\\n",
-        "    private var playBtn: ImageButton? = null\\n    private var progressBar: SeekBar? = null\\n    private var lyricRequestedFor: String? = null\\n",
-        "track seek bar and lyric request state",
-    ),
-    (
-        "        card.addView(top)\\n        val ctlLp = LinearLayout.LayoutParams(",
-        """        card.addView(top)
-        val seek = SeekBar(ctx).apply {
+
+def overlay_replace(source, old, new, description):
+    if old not in source:
+        if new in source:
+            return source
+        raise SystemExit(f"Patch anchor not found in IslandOverlay.kt: {description}")
+    return source.replace(old, new, 1)
+
+ov = overlay_replace(
+    ov,
+    "import android.widget.ImageView",
+    "import android.widget.ImageView\nimport android.widget.SeekBar",
+    "add SeekBar import",
+)
+ov = overlay_replace(
+    ov,
+    "    private var playBtn: ImageButton? = null",
+    "    private var playBtn: ImageButton? = null\n    private var progressBar: SeekBar? = null\n    private var lyricRequestedFor: String? = null",
+    "add seek bar state",
+)
+ov = overlay_replace(
+    ov,
+    "        val ctlLp = LinearLayout.LayoutParams(",
+    """        val seek = SeekBar(ctx).apply {
             max = 1000
             progressTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
             thumbTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
@@ -135,62 +144,77 @@ overlay_replacements = [
         card.addView(seek, seekLp)
 
         val ctlLp = LinearLayout.LayoutParams(""",
-        "add interactive seek bar to expanded overlay",
-    ),
-    (
-        "            playBtn = pb\\n            expanded = false\\n",
-        "            playBtn = pb\\n            progressBar = seek\\n            lyricRequestedFor = null\\n            expanded = false\\n",
-        "retain seek bar reference and reset lyric request per overlay session",
-    ),
-    (
-        "        controls?.visibility = if (v) View.VISIBLE else View.GONE\\n",
-        "        controls?.visibility = if (v) View.VISIBLE else View.GONE\\n        progressBar?.visibility = if (v) View.VISIBLE else View.GONE\\n",
-        "show seek bar only while expanded",
-    ),
-    (
-        "            LyricsTracker.ensure(\\n                item.mediaId,\\n                songTitle,\\n                item.mediaMetadata.artist?.toString() ?: \\"\\",\\n                dur\\n            )\\n",
-        "            if (lyricRequestedFor != item.mediaId) {\\n                LyricsTracker.ensure(\\n                    item.mediaId,\\n                    songTitle,\\n                    item.mediaMetadata.artist?.toString() ?: \\"\\",\\n                    dur\\n                )\\n                lyricRequestedFor = item.mediaId\\n            }\\n",
-        "avoid requesting the same track lyrics on every 350ms overlay tick",
-    ),
-    (
-        "        val shownTitle = if (Prefs.islandText == 1 && !expanded && line != null) line else songTitle\\n",
-        "        val durationMs = player.duration\\n        if (durationMs > 0L) {\\n            progressBar?.progress = ((player.currentPosition.coerceAtLeast(0L) * 1000L / durationMs).toInt()).coerceIn(0, 1000)\\n        }\\n        val shownTitle = if (Prefs.islandText == 1 && !expanded && line != null) line else songTitle\\n",
-        "keep the expanded seek bar synchronized with playback position",
-    ),
-    (
-        "        if (t != null && t.text.toString() != shownTitle) t.text = shownTitle\\n",
-        """        if (t != null && t.text.toString() != shownTitle) {
+    "insert expanded overlay seek bar",
+)
+ov = overlay_replace(
+    ov,
+    "            playBtn = pb",
+    "            playBtn = pb\n            progressBar = seek\n            lyricRequestedFor = null",
+    "retain seek bar reference",
+)
+ov = overlay_replace(
+    ov,
+    "        controls?.visibility = if (v) View.VISIBLE else View.GONE",
+    "        controls?.visibility = if (v) View.VISIBLE else View.GONE\n        progressBar?.visibility = if (v) View.VISIBLE else View.GONE",
+    "show seek bar while expanded",
+)
+ov = overlay_replace(
+    ov,
+    """            LyricsTracker.ensure(
+                item.mediaId,
+                songTitle,
+                item.mediaMetadata.artist?.toString() ?: "",
+                dur
+            )""",
+    """            if (lyricRequestedFor != item.mediaId) {
+                LyricsTracker.ensure(
+                    item.mediaId,
+                    songTitle,
+                    item.mediaMetadata.artist?.toString() ?: "",
+                    dur
+                )
+                lyricRequestedFor = item.mediaId
+            }""",
+    "avoid repeated lyric requests",
+)
+ov = overlay_replace(
+    ov,
+    "        val shownTitle = if (Prefs.islandText == 1 && !expanded && line != null) line else songTitle",
+    """        val durationMs = player.duration
+        if (durationMs > 0L) {
+            progressBar?.progress = ((player.currentPosition.coerceAtLeast(0L) * 1000L / durationMs).toInt()).coerceIn(0, 1000)
+        }
+        val shownTitle = if (Prefs.islandText == 1 && !expanded && line != null) line else songTitle""",
+    "sync expanded overlay seek bar",
+)
+ov = overlay_replace(
+    ov,
+    "        if (t != null && t.text.toString() != shownTitle) t.text = shownTitle",
+    """        if (t != null && t.text.toString() != shownTitle) {
             t.animate().cancel()
             t.text = shownTitle
             t.alpha = 0.55f
             t.animate().alpha(1f).setDuration(180L).start()
-        }
-""",
-        "animate compact title and active lyric changes",
-    ),
-    (
-        "                if (ly.text.toString() != line) ly.text = line\\n",
-        """                if (ly.text.toString() != line) {
+        }""",
+    "animate overlay title changes",
+)
+ov = overlay_replace(
+    ov,
+    "                if (ly.text.toString() != line) ly.text = line",
+    """                if (ly.text.toString() != line) {
                     ly.animate().cancel()
                     ly.text = line
                     ly.alpha = 0f
                     ly.translationY = dp(3).toFloat()
                     ly.animate().alpha(1f).translationY(0f).setDuration(220L).start()
-                }
-""",
-        "animate active lyric line in the external island",
-    ),
-]
-for old, new, description in overlay_replacements:
-    if old not in ov:
-        if new in ov:
-            continue
-        raise SystemExit(f"Patch anchor not found in IslandOverlay.kt: {description}")
-    ov = ov.replace(old, new, 1)
+                }""",
+    "animate overlay lyric changes",
+)
 overlay.write_text(ov, encoding="utf-8")
 print("Applied Dynamic Island improvements:")
-for _, _, description in overlay_replacements:
-    print("- " + description)
+print("- expanded seek bar with synchronized progress")
+print("- one lyric request per track")
+print("- animated title and lyric transitions")
 
 # Use the same line transition in the in-app island.
 island_ui = root / "app/src/main/java/com/simplemusic/app/Island.kt"
@@ -272,3 +296,75 @@ elif new_import not in store_source:
 store_file.write_text(store_source, encoding="utf-8")
 print("- persist and back up total local track-start count")
 
+
+
+# Install manual LRC save/export helpers into the inherited lyrics resolver.
+lyrics_file = root / "app/src/main/java/com/simplemusic/app/Lyrics.kt"
+lyrics_source = lyrics_file.read_text(encoding="utf-8")
+lyrics_anchor = "    suspend fun fetch(title: String, artist: String, durationSec: Long): Lyrics? {"
+lyrics_methods = """    fun saveManual(title: String, artist: String, durationSec: Long, lrcText: String): Boolean {
+        val t = cleanTitle(title)
+        val a = cleanArtist(artist)
+        if (t.isBlank()) return false
+        val parsed = parseLrc(lrcText, "Manual LRC") ?: return false
+        val key = "${t.lowercase()}|${a.lowercase()}|${durationSec}"
+        val manual = Lyrics(parsed.lines, true, "Manual LRC")
+        cache[key] = manual
+        writePersisted(key, manual)
+        return true
+    }
+
+    fun toLrc(lyrics: Lyrics): String = lyrics.lines
+        .filter { it.timeMs >= 0L }
+        .joinToString("\\n") { line ->
+            val centiseconds = (line.timeMs % 1000L) / 10L
+            val totalSeconds = line.timeMs / 1000L
+            val minutes = totalSeconds / 60L
+            val seconds = totalSeconds % 60L
+            "[%02d:%02d.%02d]%s".format(java.util.Locale.US, minutes, seconds, centiseconds, line.text)
+        }
+
+"""
+if lyrics_anchor not in lyrics_source:
+    if lyrics_methods.strip() not in lyrics_source:
+        raise SystemExit("Patch anchor not found: add manual LRC methods")
+else:
+    lyrics_source = lyrics_source.replace(lyrics_anchor, lyrics_methods + lyrics_anchor, 1)
+    lyrics_file.write_text(lyrics_source, encoding="utf-8")
+    print("- add manual LRC save/export with persistent cache priority")
+
+# Allow the Studio editor to refresh lyrics for the current track after saving a sidecar.
+view_model = root / "app/src/main/java/com/simplemusic/app/MusicViewModel.kt"
+vm_source = view_model.read_text(encoding="utf-8")
+load_block = """    fun loadLyrics() {
+        val s = current ?: return
+        if (lyricsFor == s.id) return
+        lyricsFor = s.id
+        lyrics = null
+        lyricsLoading = true
+        val dur = if (durationMs > 0) durationMs / 1000 else s.duration
+        viewModelScope.launch {
+            val r = try {
+                LyricsRepo.fetch(s.title, s.artist, dur)
+            } catch (e: Exception) {
+                null
+            }
+            if (lyricsFor == s.id) {
+                lyrics = r
+                lyricsLoading = false
+            }
+        }
+    }
+"""
+reload_block = load_block + """
+    fun reloadLyrics() {
+        lyricsFor = null
+        loadLyrics()
+    }
+"""
+if load_block in vm_source:
+    vm_source = vm_source.replace(load_block, reload_block, 1)
+elif reload_block not in vm_source:
+    raise SystemExit("Patch anchor not found: add reloadLyrics")
+view_model.write_text(vm_source, encoding="utf-8")
+print("- add current-track lyric reload after manual edit")

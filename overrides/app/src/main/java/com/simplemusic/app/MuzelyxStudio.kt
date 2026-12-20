@@ -32,7 +32,7 @@ fun MuzelyxStudioScreen(vm: MusicViewModel) {
     var page by remember { mutableStateOf("home") }
     Column(Modifier.fillMaxSize().background(Color.Black)) {
         Column(Modifier.padding(start = 20.dp, top = 54.dp, end = 20.dp, bottom = 18.dp)) {
-            Text("MUZELYX STUDIO 5.0", color = StudioGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("MUZELYX STUDIO 5.3", color = StudioGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Text("Music workspace", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
         }
         when (page) {
@@ -40,8 +40,9 @@ fun MuzelyxStudioScreen(vm: MusicViewModel) {
             "playlist" -> PlaylistStudio(vm) { page = "home" }
             "notes" -> NotesStudio { page = "home" }
             "lyrics-cache" -> LyricsCacheStudio { page = "home" }
+            "lyrics-editor" -> LyricsEditorStudio(vm) { page = "home" }
             "stats" -> ListeningStatsStudio(vm) { page = "home" }
-            else -> Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            else -> Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.fillMaxWidth().background(Color(0xFF050505), RoundedCornerShape(16.dp)).padding(18.dp)) {
                     Text("YOUR MUSIC WORKSPACE", color = StudioGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
@@ -52,6 +53,7 @@ fun MuzelyxStudioScreen(vm: MusicViewModel) {
                 StudioCard("Playlist Studio", "Editor daftar putar M3U", "≡") { page = "playlist" }
                 StudioCard("Lyrics Notebook", "Simpan catatan musik di perangkat", "♫") { page = "notes" }
                 StudioCard("Lyrics Cache", "Kelola lirik offline yang tersimpan", "▤") { page = "lyrics-cache" }
+                StudioCard("LRC Editor", "Impor, edit, dan ekspor lirik tersinkron", "♫") { page = "lyrics-editor" }
                 StudioCard("Listening Stats", "Lihat peringkat lagu dan riwayat terbaru", "◷") { page = "stats" }
                 Text("Studio menyimpan alat musik dan cache secara lokal di perangkat.", color = Color.Gray, fontSize = 12.sp)
             }
