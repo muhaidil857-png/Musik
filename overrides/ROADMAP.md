@@ -18,11 +18,12 @@ This file is the durable project brief for continuing development even if the ch
 - [x] AMOLED theme, black system bars, simplified home/navigation.
 - [x] Studio tools: chord transposer, M3U text editor, local lyrics notebook.
 - [x] M3U Studio file import/export (editor workflow; not yet linked to playback queue).
+- [x] Muzelyx 5.0 debug APK compiles successfully on GitHub Actions (commit b8f2b00); physical-device validation remains outstanding.
 
 ## Priority implementation plan
 ### P0 — Stability and core player
-- [ ] Fix all CI compilation errors and warnings that affect runtime.
-- [ ] Test local playback, supported online playback, pause/resume, seek, next/previous, queue reorder, queue persistence, notification controls, background playback, headset controls, and Dynamic Island.
+- [x] CI compilation for the current 5.0 branch passes.
+- [ ] Test local playback, supported online playback, pause/resume, seek, next/previous, queue reorder, queue persistence, notification controls, background playback, headset controls, and Dynamic Island on a physical Android device.
 - [ ] Audit every screen, dialog, sheet, and system overlay for AMOLED-black backgrounds and legible contrast.
 - [ ] Add graceful loading, empty, offline, and error states.
 - [ ] Verify Android 8+ behavior and current target SDK behavior; test on real devices before calling a release stable.
@@ -63,11 +64,10 @@ This file is the durable project brief for continuing development even if the ch
 
 ## Release gates
 1. Keep implementation on `release/muzelyx-5-amoled` and PR #5 until the work is complete.
-2. Build the exact latest commit in GitHub Actions.
-3. Verify the raw APK artifact exists and record its actual byte size; do not use the ZIP artifact size as APK size.
-4. Run automated source/license checks and review changed code.
-5. Do not merge to `main` or publish a release until the build is green and the release scope is accurately documented.
-6. Never pad APK size with dummy assets. Size growth must come from useful code, resources, or properly licensed assets.
+2. Build the exact latest commit in GitHub Actions and verify the raw APK byte size, SHA-256, and archive integrity.
+3. Review changed source and license notices; keep the repository private.
+4. Do not merge to `main` or publish a stable release until CI is green and the release scope is accurately documented. Physical-device testing is required before claiming runtime stability.
+5. Never pad APK size with dummy assets. Size growth must come from useful code, resources, or properly licensed assets.
 
 ## Licensing constraints
 - The inherited app and NewPipeExtractor include GPL-licensed components; preserve notices and comply with the applicable GPL terms.
