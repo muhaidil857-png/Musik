@@ -37,7 +37,7 @@ fun MuzelyxStudioScreen(vm: MusicViewModel) {
         }
         when (page) {
             "chord" -> ChordStudio { page = "home" }
-            "playlist" -> PlaylistStudio { page = "home" }
+            "playlist" -> PlaylistStudio(vm) { page = "home" }
             "notes" -> NotesStudio { page = "home" }
             "lyrics-cache" -> LyricsCacheStudio { page = "home" }
             "stats" -> ListeningStatsStudio(vm) { page = "home" }
@@ -114,14 +114,13 @@ fun MuzelyxStudioScreen(vm: MusicViewModel) {
     }
 }
 
-@Composable private fun PlaylistStudio(back: () -> Unit) {
+@Composable private fun PlaylistStudio(vm: MusicViewModel, back: () -> Unit) {
     val context = LocalContext.current
     var content by remember { mutableStateOf("#EXTM3U\n") }
+    var playlistName by remember { mutableStateOf("Imported playlist") }
+    var importSummary by remember { mutableStateOf("") }
     val entries = remember(content) {
         content.lineSequence().map { it.trim() }.filter { it.isNotBlank() && !it.startsWith("#") }.toList()
-    }
-    val validEntries = remember(entries) {
-        entries.filter { it.startsWith("https://") || it.startsWith("http://") || it.startsWith("content://") || it.startsWith("file://") }
     }
     val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) runCatching {
@@ -129,9 +128,9 @@ fun MuzelyxStudioScreen(vm: MusicViewModel) {
                 ?: error("File tidak dapat dibaca")
         }.onSuccess { loaded ->
             content = if (loaded.trimStart().startsWith("#EXTM3U")) loaded else "#EXTM3U\n" + loaded
-            Toast.makeText(context, "Playlist dimuat ke editor", Toast.LENGTH_SHORT).show()
+            importSummary = "File M3U dimuat. Periksa nama playlist, lalu impor ke Koleksi."
         }.onFailure { error ->
-            Toast.makeText(context, "Gagal membaca file: " + error.message, Toast.LENGTH_LONG).show()
+            importSummary = "Gagal membaca file: " + (error.message ?: "kesalahan tidak diketahui")
         }
     }
     val exportFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-mpegurl")) { uri: Uri? ->
@@ -139,35 +138,135 @@ fun MuzelyxStudioScreen(vm: MusicViewModel) {
             context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(content) }
                 ?: error("File tujuan tidak dapat ditulis")
         }.onSuccess {
-            Toast.makeText(context, "Playlist berhasil diekspor", Toast.LENGTH_SHORT).show()
+            importSummary = "File M3U berhasil diekspor."
         }.onFailure { error ->
-            Toast.makeText(context, "Gagal mengekspor: " + error.message, Toast.LENGTH_LONG).show()
+            importSummary = "Gagal mengekspor: " + (error.message ?: "kesalahan tidak diketahui")
         }
     }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
-        StudioBack("Playlist Studio", back)
-        Text("Editor M3U", color = Color.White, fontWeight = FontWeight.SemiBold)
-        Text("Buka file M3U, edit daftar, lalu ekspor kembali. Baris #EXTINF menyimpan metadata judul.", color = Color.Gray, fontSize = 12.sp)
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { importFile.launch(arrayOf("audio/x-mpegurl", "application/vnd.apple.mpegurl", "text/plain", "*/*")) }) { Text("Impor file") }
-            Button(onClick = { exportFile.launch("Muzelyx-Playlist.m3u") }, colors = ButtonDefaults.buttonColors(containerColor = StudioGreen)) {
-                Text("Ekspor M3U", color = Color.Black, fontWeight = FontWeight.Bold)
+
+    fun importIntoLibrary() {
+        val parsed = ArrayList<Pair<String, String>>()
+        var pendingInfo = ""
+        content.lineSequence().map { it.trim() }.forEach { line ->
+            if (line.isBlank()) return@forEach
+            if (line.startsWith("#EXTINF:", ignoreCase = true)) {
+                pendingInfo = line.substringAfter(',', "").trim()
+            } else if (!line.startsWith("#")) {
+                parsed.add(pendingInfo to line)
+                pendingInfo = ""
             }
         }
-        Spacer(Modifier.height(8.dp))
-        StudioEditor(content, { content = it }, "#EXTM3U", 12)
-        Spacer(Modifier.height(10.dp))
-        Text(entries.size.toString() + " entri • " + validEntries.size.toString() + " URL dikenali", color = StudioGreen, fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = { content = "#EXTM3U\n" }) { Text("Kosongkan", color = Color.White) }
-            TextButton(onClick = {
-                content = content.lineSequence().map { it.trim() }
-                    .filter { it.startsWith("#") || it.startsWith("https://") || it.startsWith("http://") || it.startsWith("content://") || it.startsWith("file://") }
-                    .joinToString("\n")
-            }) { Text("Bersihkan entri", color = StudioGreen) }
+        if (parsed.isEmpty()) {
+            importSummary = "Tidak ada entri lagu yang dapat diimpor."
+            return
         }
-        Text("Catatan: impor di sini memuat file ke editor. Menambahkan entri langsung ke antrean/pustaka pemutar memerlukan integrasi playlist tersendiri.", color = Color.Gray, fontSize = 11.sp)
+        val local = vm.localSongs
+        if (local.isEmpty()) {
+            vm.loadLocal()
+            importSummary = "Daftar lagu perangkat belum tersedia. Pastikan izin musik aktif, lalu buka kembali Playlist Studio."
+            return
+        }
+        fun key(value: String): String = java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "")
+            .lowercase(java.util.Locale.ROOT)
+            .replace(Regex("\\.(mp3|m4a|aac|flac|ogg|wav|opus)$", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("[^a-z0-9]+"), " ")
+            .trim()
+        val used = HashSet<String>()
+        val matched = ArrayList<Song>()
+        var skipped = 0
+        parsed.forEach { (info, source) ->
+            val infoParts = info.split(Regex("\\s+-\\s+"), limit = 2)
+            val metaTitle = if (infoParts.size == 2) infoParts[1] else info
+            val metaArtist = if (infoParts.size == 2) infoParts[0] else ""
+            val uriName = runCatching { Uri.parse(source).lastPathSegment ?: source.substringAfterLast('/') }.getOrDefault(source)
+            val candidates = listOf(metaTitle, uriName.substringAfterLast('/'))
+                .map(::key).filter { it.isNotBlank() }
+            val found = local.firstOrNull { song ->
+                song.id !in used && (
+                    candidates.any { it == key(song.title) } ||
+                    (metaArtist.isNotBlank() && key(song.title) == key(metaTitle) && key(song.artist) == key(metaArtist))
+                )
+            }
+            if (found != null) {
+                used.add(found.id)
+                matched.add(found)
+            } else skipped++
+        }
+        if (matched.isEmpty()) {
+            importSummary = "Tidak ada lagu lokal yang cocok. Entri URL streaming dan path yang tidak ditemukan dilewati."
+            return
+        }
+        val finalName = playlistName.trim().ifBlank { "Imported playlist" }
+        vm.createPlaylist(finalName)
+        matched.forEach { vm.addToPlaylist(finalName, it) }
+        importSummary = "${matched.size} lagu ditambahkan ke Koleksi • $skipped entri dilewati. Hanya lagu lokal yang cocok dengan pustaka perangkat yang diimpor."
+    }
+
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 18.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        StudioBack("Playlist Studio", back)
+        Text("M3U • Koleksi • Antrean", color = Color.White, fontWeight = FontWeight.SemiBold)
+        Text("Impor M3U akan mencocokkan metadata judul/artis dengan lagu yang sudah terindeks di perangkat. Lagu streaming URL dan file yang tidak ditemukan tidak dimasukkan ke antrean.", color = Color.Gray, fontSize = 12.sp)
+        OutlinedTextField(
+            value = playlistName, onValueChange = { playlistName = it },
+            label = { Text("Nama playlist") }, singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                focusedBorderColor = StudioGreen, unfocusedBorderColor = Color.DarkGray,
+                focusedLabelColor = StudioGreen, unfocusedLabelColor = Color.Gray
+            )
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { importFile.launch(arrayOf("audio/x-mpegurl", "application/vnd.apple.mpegurl", "text/plain", "*/*")) }) { Text("Buka M3U") }
+            Button(onClick = { importIntoLibrary() }, colors = ButtonDefaults.buttonColors(containerColor = StudioGreen)) {
+                Text("Impor ke Koleksi", color = Color.Black, fontWeight = FontWeight.Bold)
+            }
+        }
+        Text("${vm.localSongs.size} lagu lokal terindeks • ${entries.size} entri M3U", color = StudioGreen, fontSize = 11.sp)
+        if (importSummary.isNotBlank()) Text(importSummary, color = Color.LightGray, fontSize = 12.sp)
+        Text("Playlist di Koleksi", color = Color.White, fontWeight = FontWeight.SemiBold)
+        if (vm.playlists.isEmpty()) {
+            Text("Belum ada playlist lokal.", color = Color.Gray, fontSize = 12.sp)
+        } else {
+            vm.playlists.forEach { (name, songs) ->
+                Row(
+                    Modifier.fillMaxWidth().background(StudioPanel, RoundedCornerShape(12.dp)).padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(name, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Text("${songs.size} lagu", color = Color.Gray, fontSize = 11.sp)
+                    }
+                    TextButton(onClick = {
+                        vm.play(songs, 0)
+                        importSummary = "Memulai playlist \"$name\"."
+                    }, enabled = songs.isNotEmpty()) { Text("Putar", color = StudioGreen) }
+                    TextButton(onClick = {
+                        content = buildString {
+                            append("#EXTM3U\\n")
+                            songs.forEach { song ->
+                                append("#EXTINF:${song.duration},${song.artist} - ${song.title}\\n")
+                                append(if (song.id.startsWith("local:")) LocalMusic.uriOf(song.id).toString() else song.id)
+                                append('\\n')
+                            }
+                        }
+                        importSummary = "Playlist \"$name\" dimuat ke editor M3U untuk diekspor."
+                    }) { Text("Ekspor", color = StudioGreen) }
+                }
+            }
+        }
+        Divider(color = Color(0xFF242424))
+        Text("Editor M3U", color = Color.White, fontWeight = FontWeight.SemiBold)
+        StudioEditor(content, { content = it }, "#EXTM3U", 10)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { exportFile.launch("Muzelyx-Playlist.m3u") }) { Text("Simpan file M3U") }
+            TextButton(onClick = { content = "#EXTM3U\\n"; importSummary = "" }) { Text("Kosongkan", color = StudioGreen) }
+        }
+        Text("Ekspor playlist lokal memakai URI MediaStore Android. Aplikasi lain mungkin memerlukan izin media yang sesuai untuk membukanya.", color = Color.Gray, fontSize = 11.sp)
     }
 }
 
