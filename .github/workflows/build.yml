@@ -55,6 +55,17 @@ jobs:
           sed -n '1,115p' "$WORKDIR/app/src/main/java/com/simplemusic/app/MusicViewModel.kt"
           echo '--- local scanner mapping ---'
           sed -n '870,890p' "$WORKDIR/app/src/main/java/com/simplemusic/app/MusicViewModel.kt"
+      - name: Export source inspection bundle
+        run: |
+          mkdir -p source-inspection
+          cp "$WORKDIR"/app/src/main/java/com/simplemusic/app/*.kt source-inspection/
+          cp "$WORKDIR"/app/build.gradle.kts source-inspection/ 2>/dev/null || true
+          tar -czf muzelyx-source-inspection.tar.gz source-inspection
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Muzelyx-source-inspection
+          path: muzelyx-source-inspection.tar.gz
+          retention-days: 2
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
