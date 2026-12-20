@@ -42,7 +42,7 @@ fun MuzelyxStudioScreen(vm: MusicViewModel) {
             "lyrics-cache" -> LyricsCacheStudio { page = "home" }
             "lyrics-editor" -> LyricsEditorStudio(vm) { page = "home" }
             "stats" -> ListeningStatsStudio(vm) { page = "home" }
-            else -> Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            else -> Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.fillMaxWidth().background(Color(0xFF050505), RoundedCornerShape(16.dp)).padding(18.dp)) {
                     Text("YOUR MUSIC WORKSPACE", color = StudioGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
