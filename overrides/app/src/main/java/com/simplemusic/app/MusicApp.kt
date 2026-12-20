@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package com.simplemusic.app
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
@@ -20,20 +21,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+
 @Composable
 fun MusicApp(vm: MusicViewModel, onVoice: () -> Unit) {
     val snack = remember { SnackbarHostState() }
-    LaunchedEffect(Unit) { while (true) { vm.poll(); delay(500) } }
+    LaunchedEffect(Unit) {
+        while (true) {
+            vm.poll()
+            delay(500)
+        }
+    }
     LaunchedEffect(vm.message) {
         val message = vm.message
-        if (message != null) { snack.showSnackbar(message); vm.message = null }
+        if (message != null) {
+            snack.showSnackbar(message)
+            vm.message = null
+        }
     }
     BackHandler(enabled = vm.showPlayer) { vm.showPlayer = false }
     BackHandler(enabled = vm.islandSettingsOpen) { vm.islandSettingsOpen = false }
     BackHandler(enabled = !vm.showPlayer && !vm.islandSettingsOpen && vm.artistOpen) { vm.closeArtist() }
     BackHandler(enabled = !vm.showPlayer && !vm.islandSettingsOpen && !vm.artistOpen && vm.detailTitle != null) { vm.closeDetail() }
+
     Box(Modifier.fillMaxSize().background(BG)) {
-        TintBackground(vm)
         when (vm.tab) {
             0 -> SpotifyHomeScreen(vm)
             1 -> SearchScreen(vm)
@@ -44,19 +54,31 @@ fun MusicApp(vm: MusicViewModel, onVoice: () -> Unit) {
         if (vm.artistOpen) ArtistScreen(vm)
         if (vm.islandSettingsOpen) IslandSettingsScreen(vm)
         if (vm.tab == 0 || vm.tab == 1) {
-            Box(Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 14.dp)) { MicFab(vm, onVoice) }
+            Box(Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 14.dp)) {
+                MicFab(vm, onVoice)
+            }
         }
-        Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
             if (vm.current != null) MiniPlayer(vm)
             SpotifyBottomBar(vm)
         }
-        SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 190.dp))
+        SnackbarHost(
+            snack,
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 190.dp)
+        )
         DynamicIsland(vm, Modifier.align(Alignment.TopCenter))
-        AnimatedVisibility(visible = vm.showPlayer, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+        AnimatedVisibility(
+            visible = vm.showPlayer,
+            enter = slideInVertically { it },
+            exit = slideOutVertically { it }
+        ) {
             PlayerScreen(vm)
         }
     }
+
     val picking = vm.pickSong
     if (picking != null) PickPlaylistDialog(vm, picking)
     val error = vm.errorDetail
