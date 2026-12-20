@@ -18,6 +18,8 @@ This file is the durable project brief for continuing development even if the ch
 - [x] AMOLED theme, black system bars, simplified home/navigation.
 - [x] Studio tools: chord transposer, M3U text editor, local lyrics notebook.
 - [x] M3U Studio file import/export (editor workflow; not yet linked to playback queue).
+- [x] Persistent offline lyric cache (180-day expiry, up to 500 entries, local-only storage).
+- [x] Studio cache manager showing stored entry count/estimated size with confirmation-based clear.
 - [x] Muzelyx 5.0 debug APK compiles successfully on GitHub Actions (commit b8f2b00); physical-device validation remains outstanding.
 
 ## Priority implementation plan
@@ -29,7 +31,7 @@ This file is the durable project brief for continuing development even if the ch
 - [ ] Verify Android 8+ behavior and current target SDK behavior; test on real devices before calling a release stable.
 
 ### P1 — Lyrics
-- [ ] Persistent offline lyric cache with explicit cache management.
+- [x] Persistent offline lyric cache with explicit cache management.
 - [ ] Better metadata matching and provider selection.
 - [ ] Translation and romanization display where a lawful, reliable source exists.
 - [ ] Word-level karaoke only when the provider actually supplies word timestamps; do not fabricate timing from line-level LRC.
