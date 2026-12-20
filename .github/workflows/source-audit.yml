@@ -1,0 +1,20 @@
+name: Source audit
+on:
+  push:
+    branches: ["feature/music-suite"]
+  workflow_dispatch:
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract and inspect app sources
+        run: |
+          mkdir -p _proj
+          unzip -q -o project.zip -d _proj
+          echo "===== SOURCE INDEX ====="
+          find _proj/app/src/main/java/com/simplemusic/app -maxdepth 1 -type f -printf '%f\\n' | sort
+          echo "===== REPO RESOLVE ====="
+          grep -n -A110 -B10 -E 'fun resolve|suspend fun resolve|fun invalidate|lastReport' _proj/app/src/main/java/com/simplemusic/app/Repo.kt || true
+          echo "===== LYRICS UI REFERENCES ====="
+          grep -Rni -E 'Lyrics|lyrics|LyricLine|lyricsLoading' _proj/app/src/main/java/com/simplemusic/app --include='*.kt' | head -120 || true
