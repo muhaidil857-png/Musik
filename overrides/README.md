@@ -1,6 +1,6 @@
-# Muzelyx 5.0 — AMOLED redesign
+# Muzelyx 5.2 — AMOLED redesign
 
-Muzelyx adalah pemutar musik Android berbasis Kotlin, Jetpack Compose, dan AndroidX Media3. Versi 5.0 memulai perombakan antarmuka dengan Auralis (Shreyanshh071/Auralis) sebagai referensi fitur dan pengalaman pengguna.
+Muzelyx adalah pemutar musik Android berbasis Kotlin, Jetpack Compose, dan AndroidX Media3. Versi 5.2 melanjutkan perombakan antarmuka dengan Auralis (Shreyanshh071/Auralis) sebagai referensi fitur dan pengalaman pengguna.
 
 ## Arah desain
 
@@ -17,7 +17,7 @@ Muzelyx adalah pemutar musik Android berbasis Kotlin, Jetpack Compose, dan Andro
 - Pencarian katalog dan halaman artis/album.
 - Lirik LRCLIB dengan fallback teks biasa Lyrics.ovh; lirik tersinkronisasi per baris.
 - Equalizer, Dynamic Island, dan pengaturan overlay.
-- Chord Studio, Playlist Studio (editor M3U), Lyrics Notebook, dan Listening Stats lokal (peringkat lagu teratas dan riwayat terbaru).
+- Chord Studio, Playlist Studio (impor M3U ke playlist lokal, pemutaran playlist, dan ekspor M3U), Lyrics Notebook, dan Listening Stats lokal (peringkat lagu teratas dan riwayat terbaru).
 
 ## Sasaran kesetaraan fitur dengan Auralis
 
@@ -25,7 +25,7 @@ Daftar berikut merupakan sasaran pengembangan, bukan klaim bahwa semuanya sudah 
 
 1. Lirik sinkron per kata/suku kata, banyak penyedia, terjemahan, romanisasi, cache offline, serta pemilihan sumber lirik.
 2. Pemutar layar penuh yang lebih lengkap: tab lirik/antrian, animasi cover, artwork resolusi tinggi, Canvas jika sumber mendukung, serta gestur seek.
-3. Impor playlist dari file M3U dan layanan musik yang dapat diakses secara sah; pencocokan metadata dan pemulihan playlist.
+3. Sinkronisasi playlist lintas layanan dan pencocokan metadata tingkat lanjut; impor M3U lokal dasar sudah tersedia di Studio.
 4. Statistik mendengarkan, top lagu/artis, riwayat waktu dengar, recap/Wrapped lokal.
 5. Download playlist, cache offline yang terukur, kualitas audio, sleep timer, gapless playback, crossfade, dan pemulihan antrean.
 6. Sound Studio: equalizer lanjutan, preset, normalisasi volume, efek audio, dan kontrol pemrosesan yang kompatibel dengan perangkat.
@@ -55,3 +55,4 @@ GitHub Actions menjalankan workflow **Build APK** untuk branch `release/**`.
 4. Unduh artifact **Muzelyx-apk** dari run terbaru.
 
 Repository pengembangan tetap private. Build CI belum berarti aplikasi telah diuji pada perangkat fisik.
+\n\n## Catatan Playlist Studio 5.2\n\n- File M3U diimpor dengan pencocokan `#EXTINF`/nama file terhadap lagu yang sudah terindeks oleh MediaStore Android.\n- Hanya lagu lokal yang cocok yang dimasukkan ke playlist Koleksi; tombol Putar mengirim daftar tersebut ke antrean pemutar yang sudah ada.\n- Entri URL streaming, path yang tidak ditemukan, dan format yang tidak cocok dilewati dengan ringkasan jumlah entri.\n- Ekspor membentuk M3U dari metadata playlist dan URI MediaStore. Aplikasi lain mungkin memerlukan izin media yang sesuai.\n- Build CI membuktikan kompilasi dan integritas APK, bukan pengujian runtime pada perangkat fisik.\n
