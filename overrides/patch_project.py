@@ -659,3 +659,135 @@ elif poll_new not in playback_vm:
 playback_vm_path.write_text(playback_vm, encoding="utf-8")
 print("- clear stale persisted queue when playback timeline becomes empty")
 print("- checkpoint queue position every five seconds during active playback")
+
+
+# Move queue persistence into the playback service so it continues while the UI is backgrounded.
+service_path = root / "app/src/main/java/com/simplemusic/app/PlayerService.kt"
+service_source = service_path.read_text(encoding="utf-8")
+
+def service_replace(old, new, description):
+    global service_source
+    if old in service_source:
+        service_source = service_source.replace(old, new, 1)
+    elif new not in service_source:
+        raise SystemExit("Patch anchor not found in PlayerService.kt: " + description)
+
+service_replace(
+    "import android.net.Uri",
+    "import android.net.Uri\nimport android.os.Handler\nimport android.os.Looper",
+    "queue checkpoint handler imports",
+)
+service_replace(
+    "import androidx.media3.common.Player",
+    "import androidx.media3.common.Player\nimport androidx.media3.common.Timeline",
+    "timeline listener import",
+)
+service_replace(
+    """    private var fx: AudioFx? = null
+""",
+    """    private var fx: AudioFx? = null
+
+    private val queueStore by lazy { Store(applicationContext) }
+    private val queueHandler = Handler(Looper.getMainLooper())
+    private var queueHasBeenPopulated = false
+    private val queueCheckpoint = object : Runnable {
+        override fun run() {
+            val player = session?.player ?: return
+            if (player.isPlaying) {
+                persistQueue(player)
+                queueHandler.postDelayed(this, 5_000L)
+            }
+        }
+    }
+
+    private fun persistQueue(player: Player) {
+        val count = player.mediaItemCount
+        val songs = List(count) { index ->
+            val item = player.getMediaItemAt(index)
+            Song(
+                item.mediaId,
+                item.mediaMetadata.title?.toString() ?: "",
+                item.mediaMetadata.artist?.toString() ?: "",
+                item.mediaMetadata.artworkUri?.toString(),
+                0L,
+                item.mediaMetadata.extras?.getString("aid")
+            )
+        }
+        val index = if (count == 0) 0 else player.currentMediaItemIndex.coerceIn(0, count - 1)
+        val position = if (count == 0) 0L else player.currentPosition.coerceAtLeast(0L)
+        queueStore.saveQueue(songs, index, position)
+    }
+""",
+    "service-owned queue persistence helpers",
+)
+service_replace(
+    """        player.addListener(object : Player.Listener {
+            override fun onAudioSessionIdChanged(audioSessionId: Int) {""",
+    """        queueHasBeenPopulated = player.mediaItemCount > 0
+        player.addListener(object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                queueHandler.removeCallbacks(queueCheckpoint)
+                if (isPlaying) {
+                    persistQueue(player)
+                    queueHandler.postDelayed(queueCheckpoint, 5_000L)
+                } else {
+                    persistQueue(player)
+                }
+            }
+
+            override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                if (player.mediaItemCount > 0) {
+                    queueHasBeenPopulated = true
+                    persistQueue(player)
+                } else if (queueHasBeenPopulated) {
+                    // Persist an explicit empty queue, but do not erase a saved queue
+                    // during the initial empty state before the controller restores it.
+                    persistQueue(player)
+                    queueHasBeenPopulated = false
+                }
+            }
+
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                if (player.mediaItemCount > 0) {
+                    queueHasBeenPopulated = true
+                    persistQueue(player)
+                }
+                audioFx.applyLoudness(mediaItem?.mediaId)
+            }
+
+            override fun onPositionDiscontinuity(
+                oldPosition: Player.PositionInfo,
+                newPosition: Player.PositionInfo,
+                reason: Int
+            ) {
+                if (player.mediaItemCount > 0) persistQueue(player)
+            }
+
+            override fun onAudioSessionIdChanged(audioSessionId: Int) {""",
+    "attach service-owned persistence to player lifecycle events",
+)
+service_replace(
+    """            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                audioFx.applyLoudness(mediaItem?.mediaId)
+            }
+
+""",
+    "",
+    "remove duplicate media transition listener",
+)
+service_replace(
+    """    override fun onDestroy() {
+        AppState.onChange = null""",
+    """    override fun onDestroy() {
+        queueHandler.removeCallbacks(queueCheckpoint)
+        session?.player?.let { player ->
+            if (queueHasBeenPopulated || player.mediaItemCount > 0) persistQueue(player)
+        }
+        AppState.onChange = null""",
+    "flush service queue state before teardown",
+)
+
+service_path.write_text(service_source, encoding="utf-8")
+print("- persist queue snapshots and playback position from the playback service")
+print("- checkpoint every five seconds while the service-owned player is playing")
+print("- persist queue changes, track transitions, seeks, pauses, and service teardown")
