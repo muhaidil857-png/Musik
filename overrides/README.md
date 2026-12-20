@@ -1,4 +1,4 @@
-# Muzelyx 5.3 — AMOLED redesign and LRC Studio
+# Muzelyx 5.4 — AMOLED redesign and lyric companions
 
 Muzelyx adalah pemutar musik Android berbasis Kotlin, Jetpack Compose, dan AndroidX Media3. Versi 5.3 melanjutkan perombakan antarmuka dengan Auralis (Shreyanshh071/Auralis) sebagai referensi fitur dan pengalaman pengguna.
 
@@ -74,3 +74,11 @@ Repository pengembangan tetap private. Build CI belum berarti aplikasi telah diu
 - Lirik manual tersedia offline melalui pemuat lirik yang sudah ada; pengguna dapat mengekspor teks sebagai file .lrc.
 - Format timestamp yang didukung adalah [mm:ss], [mm:ss.xx], atau [mm:ss.xxx]. Baris tanpa timestamp tidak dapat disinkronkan.
 - Editor tidak membuat timestamp otomatis dan tidak mengklaim sinkronisasi per kata.
+
+
+## Catatan Lyrics Companion 5.4
+
+- Pengguna dapat memasukkan terjemahan dan romanisasi secara manual, satu baris untuk setiap baris lirik sumber.
+- Data pendamping disimpan secara lokal bersama cache lirik dan ditampilkan di bawah teks asli pada layar lirik.
+- Tidak ada terjemahan atau romanisasi otomatis, tidak ada klaim hasil mesin, dan tidak ada API eksternal tambahan.
+- Baris kosong dapat digunakan untuk menjaga keselarasan dengan lirik sumber.
