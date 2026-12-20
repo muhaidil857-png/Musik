@@ -16,15 +16,16 @@ jobs:
       - name: Siapkan sumber proyek
         run: |
           if [ -f settings.gradle.kts ]; then
-            echo "WORKDIR=." >> "$GITHUB_ENV"
+            WORKDIR=.
           elif [ -f project.zip ]; then
             mkdir -p _proj
             unzip -q -o project.zip -d _proj
             if [ -d overrides ]; then cp -a overrides/. _proj/; fi
-            echo "WORKDIR=_proj" >> "$GITHUB_ENV"
+            WORKDIR=_proj
           else
             echo "Tidak ada project.zip atau settings.gradle.kts di repo"; exit 1
           fi
+          echo "WORKDIR=$WORKDIR" >> "$GITHUB_ENV"
           if [ -f "$WORKDIR/patch_project.py" ]; then
             python3 "$WORKDIR/patch_project.py" "$WORKDIR"
           fi
