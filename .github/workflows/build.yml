@@ -29,6 +29,9 @@ jobs:
           if [ -f "$WORKDIR/patch_project.py" ]; then
             python3 "$WORKDIR/patch_project.py" "$WORKDIR"
           fi
+          if [ -f "$WORKDIR/fade_out.py" ]; then
+            python3 "$WORKDIR/fade_out.py" "$WORKDIR"
+          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
