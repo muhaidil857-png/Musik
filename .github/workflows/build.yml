@@ -29,6 +29,14 @@ jobs:
           if [ -f "$WORKDIR/patch_project.py" ]; then
             python3 "$WORKDIR/patch_project.py" "$WORKDIR"
           fi
+      - name: Simpan snapshot sumber untuk inspeksi
+        if: startsWith(github.ref, 'refs/heads/tools/')
+        uses: actions/upload-artifact@v4
+        with:
+          name: Muzelyx-source-inspection
+          path: _proj/
+          if-no-files-found: error
+          retention-days: 1
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
