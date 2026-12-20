@@ -28,13 +28,6 @@ jobs:
           if [ -f "$WORKDIR/patch_project.py" ]; then
             python3 "$WORKDIR/patch_project.py" "$WORKDIR"
           fi
-      - name: Periksa struktur sumber aplikasi
-        run: |
-          find "$WORKDIR/app/src/main/java/com/simplemusic/app" -maxdepth 1 -type f -printf '%f\\n' | sort
-          for f in MusicViewModel.kt Prefs.kt Store.kt Downloads.kt Lyrics.kt; do
-            echo "===== $f ====="
-            sed -n '1,260p' "$WORKDIR/app/src/main/java/com/simplemusic/app/$f" 2>/dev/null || true
-          done
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -48,8 +41,22 @@ jobs:
       - name: Build APK
         working-directory: ${{ env.WORKDIR }}
         run: gradle assembleDebug --no-daemon --stacktrace
-      - name: Salin APK
-        run: cp "$WORKDIR/app/build/outputs/apk/debug/app-debug.apk" Muzelyx.apk
+      - name: Salin dan validasi APK
+        run: |
+          set -euo pipefail
+          cp "$WORKDIR/app/build/outputs/apk/debug/app-debug.apk" Muzelyx.apk
+          test -s Muzelyx.apk
+          unzip -tq Muzelyx.apk
+          APK_BYTES=$(stat -c '%s' Muzelyx.apk)
+          APK_SHA256=$(sha256sum Muzelyx.apk | cut -d ' ' -f 1)
+          echo "APK_BYTES=$APK_BYTES"
+          echo "APK_SHA256=$APK_SHA256"
+          {
+            echo "### Muzelyx APK"
+            echo "- Raw APK size: $APK_BYTES bytes"
+            echo "- SHA-256: `$APK_SHA256`"
+            echo "- ZIP integrity: passed"
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: Muzelyx-apk
