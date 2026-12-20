@@ -257,14 +257,14 @@ else:
     store_source = store_source.replace(old_bump, new_bump, 1)
 
 old_export = '        o.put("stats", JSONArray(sp.getString("stats", "[]") ?: "[]"))'
-new_export = old_export + '\\n        o.put("totalPlays", totalPlays())'
+new_export = old_export + '\n        o.put("totalPlays", totalPlays())'
 if old_export in store_source:
     store_source = store_source.replace(old_export, new_export, 1)
 elif new_export not in store_source:
     raise SystemExit("Patch anchor not found: export total play count")
 
 old_import = '            o.optJSONArray("stats")?.let { sp.edit().putString("stats", it.toString()).apply() }'
-new_import = old_import + '\\n            o.optLong("totalPlays", -1L).takeIf { it >= 0L }?.let { sp.edit().putLong("total_plays", it).apply() }'
+new_import = old_import + '\n            o.optLong("totalPlays", -1L).takeIf { it >= 0L }?.let { sp.edit().putLong("total_plays", it).apply() }'
 if old_import in store_source:
     store_source = store_source.replace(old_import, new_import, 1)
 elif new_import not in store_source:
