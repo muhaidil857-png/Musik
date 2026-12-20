@@ -31,7 +31,10 @@ jobs:
       - name: Periksa struktur sumber aplikasi
         run: |
           find "$WORKDIR/app/src/main/java/com/simplemusic/app" -maxdepth 1 -type f -printf '%f\\n' | sort
-          grep -n -E 'class MusicViewModel|fun |var |val ' "$WORKDIR/app/src/main/java/com/simplemusic/app/MusicViewModel.kt" | head -180 || true
+          for f in MusicViewModel.kt Prefs.kt Store.kt Downloads.kt Lyrics.kt; do
+            echo "===== $f ====="
+            sed -n '1,260p' "$WORKDIR/app/src/main/java/com/simplemusic/app/$f" 2>/dev/null || true
+          done
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
