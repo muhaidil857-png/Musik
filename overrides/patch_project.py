@@ -420,3 +420,106 @@ if old_companion in ui:
     print("- show per-line translation and romanization under source lyrics")
 elif new_companion not in ui:
     raise SystemExit("Patch anchor not found: lyric companion display")
+
+
+# Add a sleep-timer mode that pauses at the end of the currently playing track.
+view_model = root / "app/src/main/java/com/simplemusic/app/MusicViewModel.kt"
+vm_source = view_model.read_text(encoding="utf-8")
+old_state = '    var sleepEndsAt by mutableLongStateOf(0L)\n        private set\n    private var sleepJob: Job? = null'
+new_state = '    var sleepEndsAt by mutableLongStateOf(0L)\n        private set\n    var sleepUntilTrackEnds by mutableStateOf(false)\n        private set\n    private var sleepJob: Job? = null'
+if old_state in vm_source:
+    vm_source = vm_source.replace(old_state, new_state, 1)
+elif new_state not in vm_source:
+    raise SystemExit("Patch anchor not found: sleep timer state")
+
+old_method = """    fun setSleep(minutes: Int) {
+        sleepJob?.cancel()
+        if (minutes <= 0) {
+            sleepEndsAt = 0L
+            return
+        }
+        sleepEndsAt = System.currentTimeMillis() + minutes * 60_000L
+        sleepJob = viewModelScope.launch {
+            delay(minutes * 60_000L)
+            controller?.pause()
+            sleepEndsAt = 0L
+        }
+    }"""
+new_method = old_method + """
+
+    fun setSleepUntilTrackEnds() {
+        sleepJob?.cancel()
+        sleepEndsAt = 0L
+        sleepUntilTrackEnds = true
+        val trackId = controller?.currentMediaItem?.mediaId
+        if (trackId == null) {
+            sleepUntilTrackEnds = false
+            return
+        }
+        sleepJob = viewModelScope.launch {
+            try {
+                while (true) {
+                    val c = controller ?: break
+                    if (c.currentMediaItem?.mediaId != trackId) break
+                    val duration = c.duration
+                    if (duration != C.TIME_UNSET && duration > 0L &&
+                        c.currentPosition >= (duration - 350L).coerceAtLeast(0L)
+                    ) {
+                        c.pause()
+                        message = "Timer tidur: lagu selesai"
+                        break
+                    }
+                    delay(200L)
+                }
+            } finally {
+                sleepUntilTrackEnds = false
+                sleepEndsAt = 0L
+            }
+        }
+    }"""
+if old_method in vm_source:
+    vm_source = vm_source.replace(old_method, new_method, 1)
+elif new_method not in vm_source:
+    raise SystemExit("Patch anchor not found: setSleep method")
+view_model.write_text(vm_source, encoding="utf-8")
+
+player_ui = root / "app/src/main/java/com/simplemusic/app/PlayerUi.kt"
+ui = player_ui.read_text(encoding="utf-8")
+old_icon = 'tint = if (vm.sleepEndsAt > 0) primary else DIM'
+new_icon = 'tint = if (vm.sleepEndsAt > 0 || vm.sleepUntilTrackEnds) primary else DIM'
+if old_icon in ui:
+    ui = ui.replace(old_icon, new_icon, 1)
+elif new_icon not in ui:
+    raise SystemExit("Patch anchor not found: sleep timer icon state")
+
+old_menu = """                            if (vm.sleepEndsAt > 0) {
+                                DropdownMenuItem(text = { Text("Timer aktif: $remain menit lagi") }, onClick = { sleepMenu = false })
+                            }
+                            listOf(0 to "Matikan timer", 15 to "15 menit", 30 to "30 menit", 60 to "60 menit")
+                                .forEach { (m, label) ->
+                                    DropdownMenuItem(
+                                        text = { Text(label) },
+                                        onClick = { sleepMenu = false; vm.setSleep(m) }
+                                    )
+                                }"""
+new_menu = """                            if (vm.sleepUntilTrackEnds) {
+                                DropdownMenuItem(text = { Text("Aktif: berhenti setelah lagu ini") }, onClick = { sleepMenu = false })
+                            } else if (vm.sleepEndsAt > 0) {
+                                DropdownMenuItem(text = { Text("Timer aktif: $remain menit lagi") }, onClick = { sleepMenu = false })
+                            }
+                            DropdownMenuItem(
+                                text = { Text(if (vm.sleepUntilTrackEnds) "✓ Sampai lagu selesai" else "Sampai lagu selesai") },
+                                onClick = { sleepMenu = false; vm.setSleepUntilTrackEnds() }
+                            )
+                            listOf(0 to "Matikan timer", 15 to "15 menit", 30 to "30 menit", 60 to "60 menit")
+                                .forEach { (m, label) ->
+                                    DropdownMenuItem(
+                                        text = { Text(label) },
+                                        onClick = { sleepMenu = false; vm.setSleep(m) }
+                                    )
+                                }"""
+if old_menu in ui:
+    ui = ui.replace(old_menu, new_menu, 1)
+elif new_menu not in ui:
+    raise SystemExit("Patch anchor not found: sleep timer menu")
+player_ui.write_text(ui, encoding="utf-8")
