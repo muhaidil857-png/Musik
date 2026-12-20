@@ -28,44 +28,6 @@ jobs:
           if [ -f "$WORKDIR/patch_project.py" ]; then
             python3 "$WORKDIR/patch_project.py" "$WORKDIR"
           fi
-      - name: Inspect playlist integration API
-        run: |
-          echo '--- MusicViewModel public/private methods ---'
-          grep -nE '^[[:space:]]*(suspend )?fun |^[[:space:]]*private fun ' "$WORKDIR/app/src/main/java/com/simplemusic/app/MusicViewModel.kt" || true
-          echo '--- Song model ---'
-          grep -R -nE 'data class Song|class Song' "$WORKDIR/app/src/main/java/com/simplemusic/app" || true
-          echo '--- Store playlist and queue API ---'
-          grep -nE 'fun (playlists|savePlaylists|saveQueue|loadQueue|favorites|history|downloads)' "$WORKDIR/app/src/main/java/com/simplemusic/app/Store.kt" || true
-          echo '--- Song fields ---'
-          sed -n '20,55p' "$WORKDIR/app/src/main/java/com/simplemusic/app/Repo.kt"
-          echo '--- playback mapping and queue methods ---'
-          sed -n '325,455p' "$WORKDIR/app/src/main/java/com/simplemusic/app/MusicViewModel.kt"
-          echo '--- playlist methods ---'
-          sed -n '735,780p' "$WORKDIR/app/src/main/java/com/simplemusic/app/MusicViewModel.kt"
-          sed -n '815,845p' "$WORKDIR/app/src/main/java/com/simplemusic/app/MusicViewModel.kt"
-          echo '--- M3U import/export methods ---'
-          sed -n '935,985p' "$WORKDIR/app/src/main/java/com/simplemusic/app/MusicViewModel.kt"
-          echo '--- Store playlist persistence implementation ---'
-          sed -n '55,90p' "$WORKDIR/app/src/main/java/com/simplemusic/app/Store.kt"
-          echo '--- local audio support in Repo ---'
-          grep -nE 'local:|setUri\(|setMediaId\(|ContentResolver|openFileDescriptor|resolveStream|fun .*local' "$WORKDIR/app/src/main/java/com/simplemusic/app/Repo.kt" || true
-          echo '--- local playback source implementation ---'
-          grep -n -B 8 -A 18 'local:' "$WORKDIR/app/src/main/java/com/simplemusic/app/Repo.kt" || true
-          echo '--- MusicViewModel imports and playlist state ---'
-          sed -n '1,115p' "$WORKDIR/app/src/main/java/com/simplemusic/app/MusicViewModel.kt"
-          echo '--- local scanner mapping ---'
-          sed -n '870,890p' "$WORKDIR/app/src/main/java/com/simplemusic/app/MusicViewModel.kt"
-      - name: Export source inspection bundle
-        run: |
-          mkdir -p source-inspection
-          cp "$WORKDIR"/app/src/main/java/com/simplemusic/app/*.kt source-inspection/
-          cp "$WORKDIR"/app/build.gradle.kts source-inspection/ 2>/dev/null || true
-          tar -czf muzelyx-source-inspection.tar.gz source-inspection
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Muzelyx-source-inspection
-          path: muzelyx-source-inspection.tar.gz
-          retention-days: 2
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
