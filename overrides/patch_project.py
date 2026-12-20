@@ -107,9 +107,8 @@ overlay_replacements = [
         "track seek bar and lyric request state",
     ),
     (
-        "        card.addView(top)\\n        val ctlLp = LinearLayout.LayoutParams(",
-        """        card.addView(top)
-        val seek = SeekBar(ctx).apply {
+        "        val ctlLp = LinearLayout.LayoutParams(",
+        """        val seek = SeekBar(ctx).apply {
             max = 1000
             progressTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
             thumbTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
