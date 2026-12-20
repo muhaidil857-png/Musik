@@ -64,7 +64,7 @@ fun MusicApp(vm: MusicViewModel, onVoice: () -> Unit) {
             0 -> SpotifyHomeScreen(vm)
             1 -> SearchScreen(vm)
             2 -> LibraryScreen(vm)
-            else -> MuzelyxStudioScreen()
+            else -> MuzelyxStudioScreen(vm)
         }
         if (vm.detailTitle != null) DetailScreen(vm)
         if (vm.artistOpen) ArtistScreen(vm)
