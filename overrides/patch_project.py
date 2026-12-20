@@ -600,3 +600,62 @@ elif menu_new not in ui:
     raise SystemExit("Patch anchor not found: sleep timer menu insertion")
 ui_path.write_text(ui, encoding="utf-8")
 print("- expose end-of-track timer option in player menu")
+
+# Keep the last queue accurate and checkpoint playback position while playing.
+playback_vm_path = root / "app/src/main/java/com/simplemusic/app/MusicViewModel.kt"
+playback_vm = playback_vm_path.read_text(encoding="utf-8")
+
+old_save_queue = """    private fun saveQueueState() {
+        val c = controller ?: return
+        if (queue.isEmpty()) return
+        store.saveQueue(queue, c.currentMediaItemIndex, c.currentPosition.coerceAtLeast(0L))
+    }
+"""
+new_save_queue = """    private fun saveQueueState() {
+        val c = controller ?: return
+        // Persist an empty queue too, otherwise an older queue can reappear after restart.
+        val index = if (queue.isEmpty()) 0 else c.currentMediaItemIndex.coerceIn(0, queue.lastIndex)
+        val position = if (queue.isEmpty()) 0L else c.currentPosition.coerceAtLeast(0L)
+        store.saveQueue(queue, index, position)
+    }
+"""
+if old_save_queue in playback_vm:
+    playback_vm = playback_vm.replace(old_save_queue, new_save_queue, 1)
+elif new_save_queue not in playback_vm:
+    raise SystemExit("Patch anchor not found: queue persistence method")
+
+checkpoint_property = """    private val retried = HashSet<String>()
+"""
+checkpoint_property_new = """    private val retried = HashSet<String>()
+    private var lastQueueCheckpointAt = 0L
+"""
+if checkpoint_property in playback_vm:
+    playback_vm = playback_vm.replace(checkpoint_property, checkpoint_property_new, 1)
+elif checkpoint_property_new not in playback_vm:
+    raise SystemExit("Patch anchor not found: playback checkpoint state")
+
+poll_anchor = """        maybeScrobble()
+    }
+
+    private var scrobbled: String? = null
+"""
+poll_new = """        maybeScrobble()
+        if (c.isPlaying) {
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (now - lastQueueCheckpointAt >= 5_000L) {
+                saveQueueState()
+                lastQueueCheckpointAt = now
+            }
+        }
+    }
+
+    private var scrobbled: String? = null
+"""
+if poll_anchor in playback_vm:
+    playback_vm = playback_vm.replace(poll_anchor, poll_new, 1)
+elif poll_new not in playback_vm:
+    raise SystemExit("Patch anchor not found: periodic playback checkpoint")
+
+playback_vm_path.write_text(playback_vm, encoding="utf-8")
+print("- clear stale persisted queue when playback timeline becomes empty")
+print("- checkpoint queue position every five seconds during active playback")
