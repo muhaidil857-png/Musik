@@ -3,6 +3,7 @@
 
 package com.simplemusic.app
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -17,6 +18,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
+import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
@@ -40,6 +42,96 @@ object LyricsRepo {
         RegexOption.IGNORE_CASE
     )
     private val cache = ConcurrentHashMap<String, Lyrics>()
+    @Volatile private var appContext: Context? = null
+    private const val CACHE_PREFS = "muzelyx_lyrics_cache"
+    private const val CACHE_TTL_MS = 180L * 24L * 60L * 60L * 1000L
+    private const val MAX_PERSISTED_ENTRIES = 500
+
+    fun initialize(context: Context) {
+        appContext = context.applicationContext
+    }
+
+    fun cachedCount(): Int {
+        val context = appContext ?: return 0
+        return runCatching {
+            context.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
+                .all.keys.count { it.startsWith("lyric_") }
+        }.getOrDefault(0)
+    }
+
+    fun cachedSizeBytes(): Long {
+        val context = appContext ?: return 0L
+        return runCatching {
+            context.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
+                .all.values.sumOf { (it as? String)?.toByteArray(Charsets.UTF_8)?.size?.toLong() ?: 0L }
+        }.getOrDefault(0L)
+    }
+
+    fun clearCache() {
+        cache.clear()
+        appContext?.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
+            ?.edit()?.clear()?.apply()
+    }
+
+    private fun persistentKey(key: String): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(key.toByteArray(Charsets.UTF_8))
+        return "lyric_" + digest.joinToString("") { "%02x".format(it) }
+    }
+
+    private fun readPersisted(key: String): Lyrics? {
+        val context = appContext ?: return null
+        val prefKey = persistentKey(key)
+        return try {
+            val prefs = context.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
+            val raw = prefs.getString(prefKey, null) ?: return null
+            val obj = JSONObject(raw)
+            val savedAt = obj.optLong("savedAt", 0L)
+            if (savedAt <= 0L || System.currentTimeMillis() - savedAt > CACHE_TTL_MS) {
+                prefs.edit().remove(prefKey).apply()
+                return null
+            }
+            val array = obj.optJSONArray("lines") ?: return null
+            val lines = ArrayList<LyricLine>(array.length())
+            for (i in 0 until array.length()) {
+                val line = array.optJSONObject(i) ?: continue
+                lines += LyricLine(line.optLong("timeMs", -1L), line.optString("text"))
+            }
+            if (lines.isEmpty()) return null
+            Lyrics(lines, obj.optBoolean("synced"), obj.optString("source", "LRCLIB"))
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun writePersisted(key: String, lyrics: Lyrics) {
+        val context = appContext ?: return
+        try {
+            val prefs = context.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
+            val lines = JSONArray()
+            lyrics.lines.forEach { line ->
+                lines.put(JSONObject().put("timeMs", line.timeMs).put("text", line.text))
+            }
+            val payload = JSONObject()
+                .put("savedAt", System.currentTimeMillis())
+                .put("synced", lyrics.synced)
+                .put("source", lyrics.source)
+                .put("lines", lines)
+            val prefKey = persistentKey(key)
+            val existing = prefs.all.keys.filter { it.startsWith("lyric_") }
+            val editor = prefs.edit()
+            if (existing.size >= MAX_PERSISTED_ENTRIES && prefKey !in existing) {
+                val oldest = existing.mapNotNull { storedKey ->
+                    runCatching {
+                        storedKey to JSONObject(prefs.getString(storedKey, null) ?: "").optLong("savedAt", 0L)
+                    }.getOrNull()
+                }.sortedBy { it.second }
+                oldest.take(existing.size - MAX_PERSISTED_ENTRIES + 1).forEach { editor.remove(it.first) }
+            }
+            editor.putString(prefKey, payload.toString()).apply()
+        } catch (_: Exception) {
+            // Cache failures must never interrupt lyric retrieval or playback.
+        }
+    }
 
     private fun cleanTitle(value: String): String = value
         .replace(noise, "")
@@ -68,11 +160,17 @@ object LyricsRepo {
 
         val key = "${t.lowercase()}|${a.lowercase()}|${durationSec}"
         cache[key]?.let { return it }
+        readPersisted(key)?.let { saved ->
+            if (cache.size > 120) cache.clear()
+            cache[key] = saved
+            return saved
+        }
 
         val result = fetchRemote(t, a, durationSec)
         if (result != null) {
             if (cache.size > 120) cache.clear()
             cache[key] = result
+            writePersisted(key, result)
         }
         return result
     }
