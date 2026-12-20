@@ -189,14 +189,14 @@ elif new_loop not in vm:
     raise SystemExit("MusicViewModel sleep countdown loop anchor not found")
 
 fade_toggle_anchor = "    fun setSleepAfterTrack() {\n"
-fade_toggle_method = """    fun setSleepFadeEnabled(enabled: Boolean) {
+fade_toggle_method = """    fun updateSleepFadeEnabled(enabled: Boolean) {
         sleepFadeEnabled = enabled
         if (!enabled) PlaybackFade.cancel()
         message = if (enabled) "Fade-out 10 detik diaktifkan" else "Fade-out dinonaktifkan"
     }
 
 """
-if "fun setSleepFadeEnabled(enabled: Boolean)" not in vm:
+if "fun updateSleepFadeEnabled(enabled: Boolean)" not in vm:
     if fade_toggle_anchor not in vm:
         raise SystemExit("MusicViewModel end-track method anchor not found")
     vm = vm.replace(fade_toggle_anchor, fade_toggle_method + fade_toggle_anchor, 1)
@@ -219,7 +219,7 @@ menu_anchor = """                        DropdownMenu(expanded = sleepMenu, onDi
 menu_new = """                        DropdownMenu(expanded = sleepMenu, onDismissRequest = { sleepMenu = false }) {
                             DropdownMenuItem(
                                 text = { Text((if (vm.sleepFadeEnabled) "✓ " else "") + "Fade-out 10 detik") },
-                                onClick = { vm.setSleepFadeEnabled(!vm.sleepFadeEnabled) }
+                                onClick = { vm.updateSleepFadeEnabled(!vm.sleepFadeEnabled) }
                             )
                             DropdownMenuItem(
                                 text = { Text(if (vm.sleepAfterTrack) "✓ Berhenti setelah lagu ini" else "Berhenti setelah lagu ini") },"""
