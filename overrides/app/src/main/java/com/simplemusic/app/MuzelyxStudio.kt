@@ -237,7 +237,7 @@ fun MuzelyxStudioScreen(vm: MusicViewModel) {
 
 
 @Composable private fun ListeningStatsStudio(vm: MusicViewModel, back: () -> Unit) {
-    val ranked = vm.topPlayCounts.take(20)
+    val ranked = vm.topPlayed.take(20)
     val recent = vm.history.take(8)
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 18.dp)
@@ -250,8 +250,8 @@ fun MuzelyxStudioScreen(vm: MusicViewModel) {
             color = Color.LightGray, fontSize = 12.sp
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatsMetric("PLAY STARTS", vm.totalPlayCount.toString(), Modifier.weight(1f))
-            StatsMetric("TRACKS TRACKED", vm.trackedTrackCount.toString(), Modifier.weight(1f))
+            StatsMetric("RANKED SONGS", ranked.size.toString(), Modifier.weight(1f))
+            StatsMetric("RECENT HISTORY", recent.size.toString(), Modifier.weight(1f))
         }
         Column(
             Modifier.fillMaxWidth().background(StudioPanel, RoundedCornerShape(14.dp)).padding(14.dp),
@@ -261,15 +261,13 @@ fun MuzelyxStudioScreen(vm: MusicViewModel) {
             if (ranked.isEmpty()) {
                 Text("Belum ada statistik. Putar beberapa lagu untuk mulai mengumpulkan data.", color = Color.Gray, fontSize = 13.sp)
             } else {
-                ranked.forEachIndexed { index, entry ->
-                    val (song, plays) = entry
+                ranked.forEachIndexed { index, song ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(String.format(java.util.Locale.US, "%02d", index + 1), color = StudioGreen, fontSize = 12.sp, modifier = Modifier.width(28.dp))
                         Column(Modifier.weight(1f)) {
                             Text(song.title, color = Color.White, fontSize = 13.sp, maxLines = 1)
                             Text(song.artist, color = Color.Gray, fontSize = 11.sp, maxLines = 1)
                         }
-                        Text("$plays plays", color = Color.LightGray, fontSize = 11.sp)
                     }
                 }
             }
