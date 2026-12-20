@@ -32,7 +32,9 @@ Daftar berikut merupakan sasaran pengembangan, bukan klaim bahwa semuanya sudah 
 7. Listen Together dan kontrol lintas perangkat hanya jika backend, autentikasi, keamanan, serta sinkronisasi real-time tersedia.
 8. Pengaturan sederhana: tampilan, kualitas audio, lirik, penyimpanan, privasi, dan backup/restore.
 
-Halaman Listening Stats menampilkan peringkat lagu yang sudah diputar dan riwayat terbaru dari data lokal yang telah tersedia. Halaman ini tidak mengklaim menghitung durasi dengar atau persentase lagu yang selesai.\n\n## Batasan integrasi
+Halaman Listening Stats menampilkan peringkat lagu yang sudah diputar dan riwayat terbaru dari data lokal yang telah tersedia. Halaman ini tidak mengklaim menghitung durasi dengar atau persentase lagu yang selesai.
+
+## Batasan integrasi
 
 - Fitur yang membutuhkan akun, server, API key, layanan cloud, atau layanan eksternal tidak akan ditampilkan sebagai fitur aktif sebelum konfigurasi dan backend tersedia.
 - Ketersediaan YouTube Music dan sumber pihak ketiga dapat berubah karena kebijakan penyedia dan perubahan teknis.
@@ -55,4 +57,12 @@ GitHub Actions menjalankan workflow **Build APK** untuk branch `release/**`.
 4. Unduh artifact **Muzelyx-apk** dari run terbaru.
 
 Repository pengembangan tetap private. Build CI belum berarti aplikasi telah diuji pada perangkat fisik.
-\n\n## Catatan Playlist Studio 5.2\n\n- File M3U diimpor dengan pencocokan `#EXTINF`/nama file terhadap lagu yang sudah terindeks oleh MediaStore Android.\n- Hanya lagu lokal yang cocok yang dimasukkan ke playlist Koleksi; tombol Putar mengirim daftar tersebut ke antrean pemutar yang sudah ada.\n- Entri URL streaming, path yang tidak ditemukan, dan format yang tidak cocok dilewati dengan ringkasan jumlah entri.\n- Ekspor membentuk M3U dari metadata playlist dan URI MediaStore. Aplikasi lain mungkin memerlukan izin media yang sesuai.\n- Build CI membuktikan kompilasi dan integritas APK, bukan pengujian runtime pada perangkat fisik.\n
+
+
+## Catatan Playlist Studio 5.2
+
+- File M3U diimpor dengan pencocokan `#EXTINF`/nama file terhadap lagu yang sudah terindeks oleh MediaStore Android.
+- Hanya lagu lokal yang cocok yang dimasukkan ke playlist Koleksi; tombol Putar mengirim daftar tersebut ke antrean pemutar yang sudah ada.
+- Entri URL streaming, path yang tidak ditemukan, dan format yang tidak cocok dilewati dengan ringkasan jumlah entri.
+- Ekspor membentuk M3U dari metadata playlist dan URI MediaStore. Aplikasi lain mungkin memerlukan izin media yang sesuai.
+- Build CI membuktikan kompilasi dan integritas APK, bukan pengujian runtime pada perangkat fisik.
