@@ -1,7 +1,7 @@
 name: Build APK
 on:
   push:
-    branches: [main, master, "rebuild/**", "feature/**"]
+    branches: [main, master, "rebuild/**", "feature/**", "release/**"]
   workflow_dispatch:
 permissions:
   contents: write
