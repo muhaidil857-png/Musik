@@ -17,4 +17,7 @@ jobs:
           echo "===== REPO RESOLVE ====="
           grep -n -A110 -B10 -E 'fun resolve|suspend fun resolve|fun invalidate|lastReport' _proj/app/src/main/java/com/simplemusic/app/Repo.kt || true
           echo "===== LYRICS UI REFERENCES ====="
-          grep -Rni -E 'Lyrics|lyrics|LyricLine|lyricsLoading' _proj/app/src/main/java/com/simplemusic/app --include='*.kt' | head -120 || true
+          echo "===== PLAYER LYRICS VIEW ====="
+          grep -n -A100 -B10 'fun LyricsView' _proj/app/src/main/java/com/simplemusic/app/PlayerUi.kt || true
+          echo "===== PLAYBACK SERVICE RESOLVER ====="
+          grep -n -A85 -B10 'val resolver' _proj/app/src/main/java/com/simplemusic/app/PlayerService.kt || true
