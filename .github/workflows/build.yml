@@ -28,6 +28,14 @@ jobs:
           if [ -f "$WORKDIR/patch_project.py" ]; then
             python3 "$WORKDIR/patch_project.py" "$WORKDIR"
           fi
+      - name: Inspect playlist integration API
+        run: |
+          echo '--- MusicViewModel public/private methods ---'
+          grep -nE '^[[:space:]]*(suspend )?fun |^[[:space:]]*private fun ' "$WORKDIR/app/src/main/java/com/simplemusic/app/MusicViewModel.kt" || true
+          echo '--- Song model ---'
+          grep -R -nE 'data class Song|class Song' "$WORKDIR/app/src/main/java/com/simplemusic/app" || true
+          echo '--- Store playlist and queue API ---'
+          grep -nE 'fun (playlists|savePlaylists|saveQueue|loadQueue|favorites|history|downloads)' "$WORKDIR/app/src/main/java/com/simplemusic/app/Store.kt" || true
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
