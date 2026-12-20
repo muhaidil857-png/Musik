@@ -67,6 +67,51 @@ fun LyricsEditorStudio(vm: MusicViewModel, back: () -> Unit) {
         }
     }
 
+    val openTranslation = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) runCatching {
+            context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                ?: error("File tidak dapat dibaca")
+        }.onSuccess {
+            translationText = it.trimEnd('\n', '\r')
+            companionsDirty = true
+            status = "Terjemahan dimuat. Baris kosong tetap dipertahankan."
+        }.onFailure {
+            status = "Gagal membuka terjemahan: " + (it.message ?: "kesalahan tidak diketahui")
+        }
+    }
+    val saveTranslation = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri: Uri? ->
+        if (uri != null) runCatching {
+            context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(translationText) }
+                ?: error("File tujuan tidak dapat ditulis")
+        }.onSuccess {
+            status = "Terjemahan berhasil diekspor."
+        }.onFailure {
+            status = "Gagal mengekspor terjemahan: " + (it.message ?: "kesalahan tidak diketahui")
+        }
+    }
+    val openRomanization = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) runCatching {
+            context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                ?: error("File tidak dapat dibaca")
+        }.onSuccess {
+            romanizationText = it.trimEnd('\n', '\r')
+            companionsDirty = true
+            status = "Romanisasi dimuat. Baris kosong tetap dipertahankan."
+        }.onFailure {
+            status = "Gagal membuka romanisasi: " + (it.message ?: "kesalahan tidak diketahui")
+        }
+    }
+    val saveRomanization = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri: Uri? ->
+        if (uri != null) runCatching {
+            context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(romanizationText) }
+                ?: error("File tujuan tidak dapat ditulis")
+        }.onSuccess {
+            status = "Romanisasi berhasil diekspor."
+        }.onFailure {
+            status = "Gagal mengekspor romanisasi: " + (it.message ?: "kesalahan tidak diketahui")
+        }
+    }
+
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 18.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -114,6 +159,14 @@ fun LyricsEditorStudio(vm: MusicViewModel, back: () -> Unit) {
                 "Isi satu baris untuk setiap baris lirik asli. Biarkan baris kosong jika tidak ada padanannya. Muzelyx tidak menerjemahkan atau meromanisasi secara otomatis.",
                 color = Color.Gray, fontSize = 11.sp
             )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { openTranslation.launch(arrayOf("text/plain", "*/*")) }) {
+                    Text("Impor terjemahan")
+                }
+                OutlinedButton(onClick = { saveTranslation.launch(song.title + ".translation.txt") }) {
+                    Text("Ekspor terjemahan")
+                }
+            }
             OutlinedTextField(
                 value = translationText,
                 onValueChange = { translationText = it; companionsDirty = true },
@@ -128,6 +181,14 @@ fun LyricsEditorStudio(vm: MusicViewModel, back: () -> Unit) {
                     cursorColor = Color(0xFF1ED760)
                 )
             )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { openRomanization.launch(arrayOf("text/plain", "*/*")) }) {
+                    Text("Impor romanisasi")
+                }
+                OutlinedButton(onClick = { saveRomanization.launch(song.title + ".romanization.txt") }) {
+                    Text("Ekspor romanisasi")
+                }
+            }
             OutlinedTextField(
                 value = romanizationText,
                 onValueChange = { romanizationText = it; companionsDirty = true },
