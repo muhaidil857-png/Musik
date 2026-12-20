@@ -1,4 +1,4 @@
-# Muzelyx 3.2
+# Muzelyx 4.0 — Major Update
 
 Pemutar musik Android berbasis Kotlin dan Jetpack Compose dengan antarmuka gelap yang terinspirasi alur penggunaan aplikasi streaming modern.
 
@@ -12,6 +12,15 @@ Pemutar musik Android berbasis Kotlin dan Jetpack Compose dengan antarmuka gelap
 - Pemulihan URL streaming dan retry sumber setelah kegagalan pemutaran.
 - Dynamic Island 3.2: seek bar interaktif saat diperluas, progres pemutaran, animasi pergantian lirik, dan pengurangan permintaan lirik berulang.
 - Ikon launcher monokrom dengan latar hitam.
+- Studio 4.0: chord transposer, editor playlist M3U, dan catatan musik lokal.
+
+## Studio 4.0
+
+- **Chord Studio:** transpose progresi chord hingga ±11 semitone.
+- **Playlist Studio:** editor teks M3U dan deteksi entri URL.
+- **Lyrics Notebook:** catatan musik disimpan lokal di perangkat.
+
+Modul Studio ditulis mandiri dan dilisensikan MIT melalui `LICENSE-MIT`. Kode warisan aplikasi tetap GPL-3.0-or-later dan NewPipeExtractor tetap GPL-3.0-or-later. Karena itu, aplikasi gabungan ini belum diklaim berlisensi MIT secara keseluruhan.
 
 ## Tahap fitur berikutnya
 
