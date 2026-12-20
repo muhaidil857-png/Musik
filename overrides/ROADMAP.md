@@ -16,11 +16,11 @@ This file is the durable project brief for continuing development even if the ch
 - [x] LRCLIB lyrics with Lyrics.ovh plain-text fallback; line-synced LRC.
 - [x] Equalizer and Dynamic Island.
 - [x] AMOLED theme, black system bars, simplified home/navigation.
-- [x] Studio tools: chord transposer, M3U text editor, local lyrics notebook.
-- [x] M3U Studio file import/export (editor workflow; not yet linked to playback queue).
+- [x] Studio tools: chord transposer, M3U editor/library integration, local lyrics notebook.
+- [x] M3U import to local Koleksi playlists by matching EXTINF metadata/filename against indexed MediaStore tracks; playlist playback uses the existing local playback queue.\n- [x] Export local playlists to M3U using track metadata and MediaStore content URIs; cross-app access may require media permission.
 - [x] Persistent offline lyric cache (180-day expiry, up to 500 entries, local-only storage).
 - [x] Studio cache manager showing stored entry count/estimated size with confirmation-based clear.
-- [x] Muzelyx 5.0 debug APK compiles successfully on GitHub Actions (commit b8f2b00); physical-device validation remains outstanding.
+- [x] Muzelyx 5.2 debug APK CI build and archive validation; physical-device validation remains outstanding.
 
 ## Priority implementation plan
 ### P0 — Stability and core player
@@ -39,8 +39,8 @@ This file is the durable project brief for continuing development even if the ch
 - [ ] Player lyrics/queue tabs and robust synchronization after seeking or track changes.
 
 ### P2 — Library and playback
-- [ ] Playlist M3U import/export integrated with the actual library and queue.
-- [ ] Playlist metadata matching and duplicate handling.
+- [ ] Advanced M3U path resolution, URL stream support, richer metadata matching, and explicit duplicate/permission reporting.
+- [ ] Cross-service playlist sync using supported provider APIs.
 - [ ] Download manager with progress, cancellation, storage controls, and offline availability.
 - [ ] Sleep timer, gapless playback, crossfade, and queue recovery where supported by Media3 and the source.
 - [ ] Artwork cache, animation preferences, and playback quality controls.
@@ -65,7 +65,7 @@ This file is the durable project brief for continuing development even if the ch
 - [ ] Never embed private API keys, OAuth client secrets, or server credentials in the APK.
 
 ## Release gates
-1. Keep implementation on `release/muzelyx-5-amoled` and PR #5 until the work is complete.
+1. Keep active feature work isolated on `feature/**` branches and merge only after exact-head CI and license checks pass.
 2. Build the exact latest commit in GitHub Actions and verify the raw APK byte size, SHA-256, and archive integrity.
 3. Review changed source and license notices; keep the repository private.
 4. Do not merge to `main` or publish a stable release until CI is green and the release scope is accurately documented. Physical-device testing is required before claiming runtime stability.
