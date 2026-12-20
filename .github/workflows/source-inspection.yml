@@ -1,0 +1,33 @@
+name: Temporary source inspection
+on:
+  push:
+    branches: ["inspect/**"]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract selected Kotlin sources
+        run: |
+          set -euo pipefail
+          mkdir -p _proj source-review
+          unzip -q project.zip -d _proj
+          if [ -d overrides ]; then cp -a overrides/. _proj/; fi
+          ROOT="_proj"
+          if [ ! -d "$ROOT/app/src/main/java/com/simplemusic/app" ]; then
+            ROOT=$(find _proj -type d -path '*/app/src/main/java/com/simplemusic/app' -print -quit | sed 's#/app/src/main/java/com/simplemusic/app##')
+          fi
+          test -n "$ROOT"
+          for f in PlayerService.kt MusicViewModel.kt Repo.kt Store.kt PlayerUi.kt; do
+            cp "$ROOT/app/src/main/java/com/simplemusic/app/$f" "source-review/$f"
+          done
+          cp overrides/patch_project.py source-review/patch_project.py
+          cd source-review
+          sha256sum *.kt patch_project.py > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: muzelyx-source-review
+          path: source-review/
+          retention-days: 1
