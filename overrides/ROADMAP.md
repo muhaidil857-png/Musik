@@ -17,7 +17,8 @@ This file is the durable project brief for continuing development even if the ch
 - [x] Equalizer and Dynamic Island.
 - [x] AMOLED theme, black system bars, simplified home/navigation.
 - [x] Studio tools: chord transposer, M3U editor/library integration, local lyrics notebook.
-- [x] M3U import to local Koleksi playlists by matching EXTINF metadata/filename against indexed MediaStore tracks; playlist playback uses the existing local playback queue.\n- [x] Export local playlists to M3U using track metadata and MediaStore content URIs; cross-app access may require media permission.
+- [x] M3U import to local Koleksi playlists by matching EXTINF metadata/filename against indexed MediaStore tracks; playlist playback uses the existing local playback queue.
+- [x] Export local playlists to M3U using track metadata and MediaStore content URIs; cross-app access may require media permission.
 - [x] Persistent offline lyric cache (180-day expiry, up to 500 entries, local-only storage).
 - [x] Studio cache manager showing stored entry count/estimated size with confirmation-based clear.
 - [x] Manual sidecar LRC editor: import, edit, save as the current track's offline lyric source, and export; timestamped line sync only.
