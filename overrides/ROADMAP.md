@@ -39,7 +39,7 @@ This file is the durable project brief for continuing development even if the ch
 - [x] Manual LRC editing and sidecar import/export (line timestamps only).
 - [x] Per-line manual translation and romanization, stored offline and shown under the source lyric.
 - [ ] Improve metadata matching and provider selection without bypassing provider terms.
-- [ ] Add translation/romanization import and export that preserves blank-line alignment.
+- [x] Add translation/romanization import and export that preserves blank-line alignment (plain-text sidecar files; manual alignment).
 - [ ] Word-level karaoke only when a lawful provider actually supplies word timestamps; never fabricate timing from line-level LRC.
 - [ ] Player lyrics/queue tabs and robust synchronization after seeking or track changes.
 
@@ -47,7 +47,7 @@ This file is the durable project brief for continuing development even if the ch
 - [x] Local M3U import/export and playlist playback through the existing queue.
 - [ ] Advanced M3U path resolution, richer metadata matching, and explicit duplicate/permission reporting.
 - [ ] Download manager with progress, cancellation, storage controls, and offline availability.
-- [ ] Sleep timer with end-of-track option, visible remaining time, cancellation, and reliable background behavior.
+- [x] Sleep timer with end-of-track option, visible MM:SS remaining time, cancellation, optional 10-second fade-out, and playback-service-owned background behavior; physical-device validation remains outstanding.
 - [ ] Gapless playback and crossfade only where supported by the active Media3 player, source format, and output route; avoid claiming bit-perfect or gapless behavior without tests.
 - [ ] Queue recovery and artwork cache controls.
 - [ ] Cross-service playlist sync only through supported provider APIs and compliant authentication.
