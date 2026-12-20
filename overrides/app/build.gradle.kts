@@ -12,8 +12,8 @@ android {
         applicationId = "com.simplemusic.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 13
-        versionName = "5.3"
+        versionCode = 14
+        versionName = "5.4"
     }
 
     buildTypes {
