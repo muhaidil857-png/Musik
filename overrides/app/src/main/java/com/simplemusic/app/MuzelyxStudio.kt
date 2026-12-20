@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Muzelyx contributors
+package com.simplemusic.app
+
+import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val StudioGreen = Color(0xFF1ED760)
+private val StudioPanel = Color(0xFF202020)
+
+@Composable
+fun MuzelyxStudioScreen() {
+    var page by remember { mutableStateOf("home") }
+    Column(Modifier.fillMaxSize().background(Color(0xFF101010))) {
+        Column(Modifier.padding(start = 20.dp, top = 54.dp, end = 20.dp, bottom = 18.dp)) {
+            Text("MUZELYX STUDIO 4.0", color = StudioGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Music workspace", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+        }
+        when (page) {
+            "chord" -> ChordStudio { page = "home" }
+            "playlist" -> PlaylistStudio { page = "home" }
+            "notes" -> NotesStudio { page = "home" }
+            else -> Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.fillMaxWidth().background(Color(0xFF183B29), RoundedCornerShape(16.dp)).padding(18.dp)) {
+                    Text("YOUR MUSIC WORKSPACE", color = StudioGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    Text("Alat bantu musik dalam satu tempat.", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text("Bekerja secara lokal tanpa akun tambahan.", color = Color(0xFFD0D0D0), fontSize = 12.sp)
+                }
+                StudioCard("Chord Studio", "Transpose progresi chord gitar", "♬") { page = "chord" }
+                StudioCard("Playlist Studio", "Editor daftar putar M3U", "≡") { page = "playlist" }
+                StudioCard("Lyrics Notebook", "Simpan catatan musik di perangkat", "♫") { page = "notes" }
+                Text("Fitur ini merupakan modul baru. Integrasi lanjutan dengan pemutar dan Dynamic Island akan ditambahkan setelah pengujian stabilitas.", color = Color.Gray, fontSize = 12.sp)
+            }
+        }
+    }
+}
+
+@Composable private fun StudioCard(title: String, sub: String, icon: String, click: () -> Unit) {
+    Row(Modifier.fillMaxWidth().background(StudioPanel, RoundedCornerShape(14.dp)).clickable { click() }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(icon, color = StudioGreen, fontSize = 24.sp)
+        Column(Modifier.weight(1f).padding(start = 14.dp)) {
+            Text(title, color = Color.White, fontWeight = FontWeight.Bold)
+            Text(sub, color = Color.LightGray, fontSize = 12.sp)
+        }
+        Text("›", color = StudioGreen, fontSize = 24.sp)
+    }
+}
+
+@Composable private fun StudioBack(title: String, back: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("‹", color = StudioGreen, fontSize = 30.sp, modifier = Modifier.clickable { back() }.padding(end = 12.dp))
+        Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable private fun StudioEditor(value: String, change: (String) -> Unit, hint: String, lines: Int = 4) {
+    Column(Modifier.fillMaxWidth().background(StudioPanel, RoundedCornerShape(12.dp)).padding(12.dp)) {
+        if (value.isEmpty()) Text(hint, color = Color.Gray, fontSize = 13.sp)
+        BasicTextField(value, change, modifier = Modifier.fillMaxWidth().heightIn(min = (lines * 22).dp),
+            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 14.sp), minLines = lines)
+    }
+}
+
+@Composable private fun ChordStudio(back: () -> Unit) {
+    val chromatic = listOf("C","C#","D","D#","E","F","F#","G","G#","A","A#","B")
+    var input by remember { mutableStateOf("C G Am F") }
+    var shift by remember { mutableIntStateOf(0) }
+    val result = input.split(Regex("\\s+")).filter { it.isNotBlank() }.joinToString(" ") { chord ->
+        val m = Regex("^([A-G])(#|b)?(.*)$").matchEntire(chord)
+        if (m == null) chord else {
+            val raw = m.groupValues[1] + m.groupValues[2]
+            val root = mapOf("Db" to "C#", "Eb" to "D#", "Gb" to "F#", "Ab" to "G#", "Bb" to "A#")[raw] ?: raw
+            val i = chromatic.indexOf(root)
+            if (i < 0) chord else chromatic[Math.floorMod(i + shift, 12)] + m.groupValues[3]
+        }
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
+        StudioBack("Chord Studio", back)
+        Text("Progresi chord", color = Color.White, fontWeight = FontWeight.SemiBold)
+        StudioEditor(input, { input = it }, "C G Am F")
+        Spacer(Modifier.height(12.dp))
+        Text("Transpose: $shift semitone", color = StudioGreen, fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { shift = (shift - 1).coerceAtLeast(-11) }) { Text("−", color = Color.White) }
+            OutlinedButton(onClick = { shift = (shift + 1).coerceAtMost(11) }) { Text("+", color = Color.White) }
+            TextButton(onClick = { shift = 0 }) { Text("Reset") }
+        }
+        Text("Hasil", color = Color.Gray)
+        Text(result, color = StudioGreen, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable private fun PlaylistStudio(back: () -> Unit) {
+    var content by remember { mutableStateOf("#EXTM3U\n#EXTINF:-1,Track title\nhttps://example.com/audio.mp3") }
+    val count = remember(content) { content.lineSequence().count { it.isNotBlank() && !it.trim().startsWith("#") } }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
+        StudioBack("Playlist Studio", back)
+        Text("Editor M3U", color = Color.White, fontWeight = FontWeight.SemiBold)
+        Text("Tempel atau susun daftar URL audio. Baris komentar #EXTINF dapat memuat judul.", color = Color.Gray, fontSize = 12.sp)
+        Spacer(Modifier.height(10.dp))
+        StudioEditor(content, { content = it }, "Konten M3U", 12)
+        Spacer(Modifier.height(10.dp))
+        Text("$count entri URL terdeteksi", color = StudioGreen, fontWeight = FontWeight.Bold)
+        OutlinedButton(onClick = { content = "#EXTM3U\n" }) { Text("Kosongkan") }
+        Text("Editor ini belum mengimpor file ke pustaka atau memutar URL.", color = Color.Gray, fontSize = 12.sp)
+    }
+}
+
+@Composable private fun NotesStudio(back: () -> Unit) {
+    val context = LocalContext.current
+    val store = remember { context.getSharedPreferences("muzelyx_studio_notes", Context.MODE_PRIVATE) }
+    var note by remember { mutableStateOf(store.getString("note", "") ?: "") }
+    var saved by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
+        StudioBack("Lyrics Notebook", back)
+        Text("Catatan pribadi tersimpan di perangkat", color = Color.Gray, fontSize = 12.sp)
+        Spacer(Modifier.height(10.dp))
+        StudioEditor(note, { note = it; saved = false }, "Tulis ide atau catatan musik...", 14)
+        Spacer(Modifier.height(12.dp))
+        Button(onClick = { store.edit().putString("note", note).apply(); saved = true },
+            colors = ButtonDefaults.buttonColors(containerColor = StudioGreen)) {
+            Text("Simpan catatan", color = Color.Black, fontWeight = FontWeight.Bold)
+        }
+        if (saved) Text("Tersimpan secara lokal.", color = StudioGreen, fontSize = 12.sp)
+    }
+}
