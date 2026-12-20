@@ -1,6 +1,6 @@
-# Muzelyx 5.2 — AMOLED redesign
+# Muzelyx 5.3 — AMOLED redesign and LRC Studio
 
-Muzelyx adalah pemutar musik Android berbasis Kotlin, Jetpack Compose, dan AndroidX Media3. Versi 5.2 melanjutkan perombakan antarmuka dengan Auralis (Shreyanshh071/Auralis) sebagai referensi fitur dan pengalaman pengguna.
+Muzelyx adalah pemutar musik Android berbasis Kotlin, Jetpack Compose, dan AndroidX Media3. Versi 5.3 melanjutkan perombakan antarmuka dengan Auralis (Shreyanshh071/Auralis) sebagai referensi fitur dan pengalaman pengguna.
 
 ## Arah desain
 
@@ -17,7 +17,7 @@ Muzelyx adalah pemutar musik Android berbasis Kotlin, Jetpack Compose, dan Andro
 - Pencarian katalog dan halaman artis/album.
 - Lirik LRCLIB dengan fallback teks biasa Lyrics.ovh; lirik tersinkronisasi per baris.
 - Equalizer, Dynamic Island, dan pengaturan overlay.
-- Chord Studio, Playlist Studio (impor M3U ke playlist lokal, pemutaran playlist, dan ekspor M3U), Lyrics Notebook, dan Listening Stats lokal (peringkat lagu teratas dan riwayat terbaru).
+- Chord Studio, Playlist Studio (impor M3U ke playlist lokal, pemutaran playlist, dan ekspor M3U), LRC Editor (impor, edit, simpan offline per lagu, dan ekspor sidecar LRC), Lyrics Notebook, dan Listening Stats lokal (peringkat lagu teratas dan riwayat terbaru).
 
 ## Sasaran kesetaraan fitur dengan Auralis
 
@@ -66,3 +66,11 @@ Repository pengembangan tetap private. Build CI belum berarti aplikasi telah diu
 - Entri URL streaming, path yang tidak ditemukan, dan format yang tidak cocok dilewati dengan ringkasan jumlah entri.
 - Ekspor membentuk M3U dari metadata playlist dan URI MediaStore. Aplikasi lain mungkin memerlukan izin media yang sesuai.
 - Build CI membuktikan kompilasi dan integritas APK, bukan pengujian runtime pada perangkat fisik.
+
+## Catatan LRC Editor 5.3
+
+- Editor bekerja pada lagu yang sedang diputar dan menerima file sidecar .lrc atau teks LRC yang ditempelkan langsung.
+- Baris bertimestamp valid disimpan ke cache lirik lokal dengan prioritas atas hasil provider untuk kombinasi judul, artis, dan durasi yang sama.
+- Lirik manual tersedia offline melalui pemuat lirik yang sudah ada; pengguna dapat mengekspor teks sebagai file .lrc.
+- Format timestamp yang didukung adalah [mm:ss], [mm:ss.xx], atau [mm:ss.xxx]. Baris tanpa timestamp tidak dapat disinkronkan.
+- Editor tidak membuat timestamp otomatis dan tidak mengklaim sinkronisasi per kata.
