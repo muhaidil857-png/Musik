@@ -37,7 +37,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p source-review
-          for f in PlayerService.kt MusicViewModel.kt Repo.kt Store.kt PlayerUi.kt; do
+          for f in PlayerService.kt MusicViewModel.kt Repo.kt Store.kt PlayerUi.kt MainActivity.kt; do
             cp "$WORKDIR/app/src/main/java/com/simplemusic/app/$f" "source-review/$f"
           done
           cp "$WORKDIR/patch_project.py" source-review/patch_project.py
