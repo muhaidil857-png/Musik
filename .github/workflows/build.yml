@@ -33,6 +33,12 @@ jobs:
           grep -n -A90 -B8 -E 'fun resolve|suspend fun resolve|fun invalidate|lastReport' "$WORKDIR/app/src/main/java/com/simplemusic/app/Repo.kt" || true
           echo "===== LYRICS UI ====="
           grep -Rni -E 'Lyrics|lyrics|LyricLine|lyricsLoading' "$WORKDIR/app/src/main/java/com/simplemusic/app" --include='*.kt' | head -100 || true
+          echo "===== DYNAMIC ISLAND SOURCE ====="
+          sed -n '1,300p' "$WORKDIR/app/src/main/java/com/simplemusic/app/Island.kt"
+          echo "===== ISLAND / OVERLAY REFERENCES ====="
+          grep -Rni -E 'island|overlay|WindowManager|TYPE_APPLICATION_OVERLAY|SYSTEM_ALERT_WINDOW' "$WORKDIR/app/src/main/java/com/simplemusic/app" --include='*.kt' | head -220 || true
+          echo "===== MANIFEST PERMISSIONS ====="
+          grep -Rni -E 'SYSTEM_ALERT_WINDOW|FOREGROUND_SERVICE|POST_NOTIFICATIONS|<activity|<service' "$WORKDIR/app/src/main" --include='AndroidManifest.xml' || true
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
