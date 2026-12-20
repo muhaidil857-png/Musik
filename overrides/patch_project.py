@@ -91,3 +91,131 @@ else:
     ui = ui.replace(old_ui, new_ui, 1)
     player_ui.write_text(ui, encoding="utf-8")
     print("- animate active lyric line with smooth size and opacity transitions")
+
+# Improve the system-level Dynamic Island without changing its permission model.
+overlay = root / "app/src/main/java/com/simplemusic/app/IslandOverlay.kt"
+ov = overlay.read_text(encoding="utf-8")
+overlay_replacements = [
+    (
+        "import android.widget.ImageView\\n",
+        "import android.widget.ImageView\\nimport android.widget.SeekBar\\n",
+        "import a seek bar for the expanded overlay",
+    ),
+    (
+        "    private var playBtn: ImageButton? = null\\n",
+        "    private var playBtn: ImageButton? = null\\n    private var progressBar: SeekBar? = null\\n    private var lyricRequestedFor: String? = null\\n",
+        "track seek bar and lyric request state",
+    ),
+    (
+        "        card.addView(top)\\n        val ctlLp = LinearLayout.LayoutParams(",
+        """        card.addView(top)
+        val seek = SeekBar(ctx).apply {
+            max = 1000
+            progressTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+            thumbTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0x55FFFFFF)
+            visibility = View.GONE
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    val duration = player.duration
+                    if (fromUser && duration > 0L) {
+                        val target = (duration * progress.toLong() / 1000L).coerceIn(0L, duration)
+                        player.seekTo(target)
+                    }
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+            })
+        }
+        val seekLp = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            dp(28)
+        )
+        seekLp.topMargin = dp(2)
+        card.addView(seek, seekLp)
+
+        val ctlLp = LinearLayout.LayoutParams(""",
+        "add interactive seek bar to expanded overlay",
+    ),
+    (
+        "            playBtn = pb\\n            expanded = false\\n",
+        "            playBtn = pb\\n            progressBar = seek\\n            lyricRequestedFor = null\\n            expanded = false\\n",
+        "retain seek bar reference and reset lyric request per overlay session",
+    ),
+    (
+        "        controls?.visibility = if (v) View.VISIBLE else View.GONE\\n",
+        "        controls?.visibility = if (v) View.VISIBLE else View.GONE\\n        progressBar?.visibility = if (v) View.VISIBLE else View.GONE\\n",
+        "show seek bar only while expanded",
+    ),
+    (
+        "            LyricsTracker.ensure(\\n                item.mediaId,\\n                songTitle,\\n                item.mediaMetadata.artist?.toString() ?: \\"\\",\\n                dur\\n            )\\n",
+        "            if (lyricRequestedFor != item.mediaId) {\\n                LyricsTracker.ensure(\\n                    item.mediaId,\\n                    songTitle,\\n                    item.mediaMetadata.artist?.toString() ?: \\"\\",\\n                    dur\\n                )\\n                lyricRequestedFor = item.mediaId\\n            }\\n",
+        "avoid requesting the same track lyrics on every 350ms overlay tick",
+    ),
+    (
+        "        val shownTitle = if (Prefs.islandText == 1 && !expanded && line != null) line else songTitle\\n",
+        "        val durationMs = player.duration\\n        if (durationMs > 0L) {\\n            progressBar?.progress = ((player.currentPosition.coerceAtLeast(0L) * 1000L / durationMs).toInt()).coerceIn(0, 1000)\\n        }\\n        val shownTitle = if (Prefs.islandText == 1 && !expanded && line != null) line else songTitle\\n",
+        "keep the expanded seek bar synchronized with playback position",
+    ),
+    (
+        "        if (t != null && t.text.toString() != shownTitle) t.text = shownTitle\\n",
+        """        if (t != null && t.text.toString() != shownTitle) {
+            t.animate().cancel()
+            t.text = shownTitle
+            t.alpha = 0.55f
+            t.animate().alpha(1f).setDuration(180L).start()
+        }
+""",
+        "animate compact title and active lyric changes",
+    ),
+    (
+        "                if (ly.text.toString() != line) ly.text = line\\n",
+        """                if (ly.text.toString() != line) {
+                    ly.animate().cancel()
+                    ly.text = line
+                    ly.alpha = 0f
+                    ly.translationY = dp(3).toFloat()
+                    ly.animate().alpha(1f).translationY(0f).setDuration(220L).start()
+                }
+""",
+        "animate active lyric line in the external island",
+    ),
+]
+for old, new, description in overlay_replacements:
+    if old not in ov:
+        if new in ov:
+            continue
+        raise SystemExit(f"Patch anchor not found in IslandOverlay.kt: {description}")
+    ov = ov.replace(old, new, 1)
+overlay.write_text(ov, encoding="utf-8")
+print("Applied Dynamic Island improvements:")
+for _, _, description in overlay_replacements:
+    print("- " + description)
+
+# Use the same line transition in the in-app island.
+island_ui = root / "app/src/main/java/com/simplemusic/app/Island.kt"
+island_source = island_ui.read_text(encoding="utf-8")
+old_lyric = """                            Text(
+                                lyric,
+                                color = Color.White.copy(alpha = 0.92f),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )"""
+new_lyric = """                            Crossfade(targetState = lyric, label = "expandedIslandLyric") { activeLine ->
+                                Text(
+                                    activeLine.orEmpty(),
+                                    color = Color.White.copy(alpha = 0.92f),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }"""
+if old_lyric in island_source:
+    island_source = island_source.replace(old_lyric, new_lyric, 1)
+    island_ui.write_text(island_source, encoding="utf-8")
+    print("- animate lyric changes in the in-app island")
+elif new_lyric not in island_source:
+    raise SystemExit("Patch anchor not found: expanded in-app island lyric")
