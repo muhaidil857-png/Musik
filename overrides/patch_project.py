@@ -747,14 +747,6 @@ service_replace(
                 }
             }
 
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                if (player.mediaItemCount > 0) {
-                    queueHasBeenPopulated = true
-                    persistQueue(player)
-                }
-                audioFx.applyLoudness(mediaItem?.mediaId)
-            }
-
             override fun onPositionDiscontinuity(
                 oldPosition: Player.PositionInfo,
                 newPosition: Player.PositionInfo,
@@ -772,8 +764,16 @@ service_replace(
             }
 
 """,
-    "",
-    "remove duplicate media transition listener",
+    """            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                if (player.mediaItemCount > 0) {
+                    queueHasBeenPopulated = true
+                    persistQueue(player)
+                }
+                audioFx.applyLoudness(mediaItem?.mediaId)
+            }
+
+""",
+    "persist queue on media transition while preserving loudness updates",
 )
 service_replace(
     """    override fun onDestroy() {
