@@ -19,12 +19,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val StudioGreen = Color(0xFF1ED760)
-private val StudioPanel = Color(0xFF202020)
+private val StudioPanel = Color(0xFF080808)
 
 @Composable
 fun MuzelyxStudioScreen() {
     var page by remember { mutableStateOf("home") }
-    Column(Modifier.fillMaxSize().background(Color(0xFF101010))) {
+    Column(Modifier.fillMaxSize().background(Color.Black)) {
         Column(Modifier.padding(start = 20.dp, top = 54.dp, end = 20.dp, bottom = 18.dp)) {
             Text("MUZELYX STUDIO 4.0", color = StudioGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Text("Music workspace", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
@@ -34,7 +34,7 @@ fun MuzelyxStudioScreen() {
             "playlist" -> PlaylistStudio { page = "home" }
             "notes" -> NotesStudio { page = "home" }
             else -> Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.fillMaxWidth().background(Color(0xFF183B29), RoundedCornerShape(16.dp)).padding(18.dp)) {
+                Column(Modifier.fillMaxWidth().background(Color(0xFF050505), RoundedCornerShape(16.dp)).padding(18.dp)) {
                     Text("YOUR MUSIC WORKSPACE", color = StudioGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
                     Text("Alat bantu musik dalam satu tempat.", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
