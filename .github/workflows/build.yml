@@ -55,7 +55,7 @@ jobs:
           {
             echo "### Muzelyx APK"
             echo "- Raw APK size: $APK_BYTES bytes"
-            echo "- SHA-256: `$APK_SHA256`"
+            echo "- SHA-256: $APK_SHA256"
             echo "- ZIP integrity: passed"
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
