@@ -22,6 +22,9 @@ jobs:
           else
             echo "Tidak ada project.zip atau settings.gradle.kts di repo"; exit 1
           fi
+          if [ -f "$WORKDIR/patch_project.py" ]; then
+            python3 "$WORKDIR/patch_project.py" "$WORKDIR"
+          fi
       - name: Audit titik integrasi playback dan lirik
         run: |
           echo "===== SOURCE INDEX ====="
