@@ -219,3 +219,19 @@ if old_lyric in island_source:
     print("- animate lyric changes in the in-app island")
 elif new_lyric not in island_source:
     raise SystemExit("Patch anchor not found: expanded in-app island lyric")
+
+# Initialize the persistent on-device lyrics cache before any playback UI requests lyrics.
+view_model = root / "app/src/main/java/com/simplemusic/app/MusicViewModel.kt"
+vm_source = view_model.read_text(encoding="utf-8")
+old_init = """    init {
+        val token = SessionToken(app, ComponentName(app, PlayerService::class.java))"""
+new_init = """    init {
+        LyricsRepo.initialize(app)
+        val token = SessionToken(app, ComponentName(app, PlayerService::class.java))"""
+if old_init not in vm_source:
+    if new_init not in vm_source:
+        raise SystemExit("Patch anchor not found: initialize LyricsRepo in MusicViewModel")
+else:
+    vm_source = vm_source.replace(old_init, new_init, 1)
+    view_model.write_text(vm_source, encoding="utf-8")
+    print("- initialize persistent offline lyrics cache with application context")
