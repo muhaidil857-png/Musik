@@ -4,6 +4,86 @@ from pathlib import Path
 import sys
 
 root = Path(sys.argv[1]).resolve()
+
+# Improve sleep timer controls: live countdown and additional duration presets.
+view_model = root / "app/src/main/java/com/simplemusic/app/MusicViewModel.kt"
+vm_source = view_model.read_text(encoding="utf-8")
+old_state = """    var sleepEndsAt by mutableLongStateOf(0L)
+    private var sleepJob: Job? = null
+"""
+new_state = """    var sleepEndsAt by mutableLongStateOf(0L)
+        private set
+    var sleepRemainingMs by mutableLongStateOf(0L)
+        private set
+    private var sleepJob: Job? = null
+"""
+if old_state in vm_source:
+    vm_source = vm_source.replace(old_state, new_state, 1)
+elif new_state not in vm_source:
+    raise SystemExit("Patch anchor not found: sleep timer state")
+old_method = """    fun setSleep(minutes: Int) {
+        sleepJob?.cancel()
+        if (minutes <= 0) {
+            sleepEndsAt = 0L
+            return
+        }
+        sleepEndsAt = System.currentTimeMillis() + minutes * 60_000L
+        sleepJob = viewModelScope.launch {
+            delay(minutes * 60_000L)
+            controller?.pause()
+            sleepEndsAt = 0L
+        }
+    }
+"""
+new_method = """    fun setSleep(minutes: Int) {
+        sleepJob?.cancel()
+        if (minutes <= 0) {
+            sleepEndsAt = 0L
+            sleepRemainingMs = 0L
+            return
+        }
+        val durationMs = minutes * 60_000L
+        sleepEndsAt = System.currentTimeMillis() + durationMs
+        sleepRemainingMs = durationMs
+        sleepJob = viewModelScope.launch {
+            while (sleepRemainingMs > 0L) {
+                delay(1_000L)
+                sleepRemainingMs = (sleepEndsAt - System.currentTimeMillis()).coerceAtLeast(0L)
+            }
+            controller?.pause()
+            sleepEndsAt = 0L
+            sleepRemainingMs = 0L
+        }
+    }
+"""
+if old_method in vm_source:
+    vm_source = vm_source.replace(old_method, new_method, 1)
+elif new_method not in vm_source:
+    raise SystemExit("Patch anchor not found: sleep timer method")
+view_model.write_text(vm_source, encoding="utf-8")
+
+player_ui = root / "app/src/main/java/com/simplemusic/app/PlayerUi.kt"
+ui = player_ui.read_text(encoding="utf-8")
+old_ui = """                            val remain = ((vm.sleepEndsAt - System.currentTimeMillis()) / 60_000L + 1).coerceAtLeast(1)
+                            if (vm.sleepEndsAt > 0) {
+                                DropdownMenuItem(text = { Text("Timer aktif: $remain menit lagi") }, onClick = { sleepMenu = false })
+                            }
+                            listOf(0 to "Matikan timer", 15 to "15 menit", 30 to "30 menit", 60 to "60 menit")
+"""
+new_ui = """                            val remainSeconds = (vm.sleepRemainingMs / 1_000L).coerceAtLeast(0L)
+                            val remainLabel = "%02d:%02d".format(remainSeconds / 60L, remainSeconds % 60L)
+                            if (vm.sleepEndsAt > 0) {
+                                DropdownMenuItem(text = { Text("Timer aktif: $remainLabel lagi") }, onClick = { sleepMenu = false })
+                            }
+                            listOf(0 to "Matikan timer", 5 to "5 menit", 10 to "10 menit", 15 to "15 menit", 30 to "30 menit", 45 to "45 menit", 60 to "60 menit", 90 to "90 menit", 120 to "2 jam")
+"""
+if old_ui in ui:
+    ui = ui.replace(old_ui, new_ui, 1)
+elif new_ui not in ui:
+    raise SystemExit("Patch anchor not found: sleep timer menu")
+player_ui.write_text(ui, encoding="utf-8")
+print("- add live mm:ss sleep timer countdown and expanded duration presets")
+
 repo = root / "app/src/main/java/com/simplemusic/app/Repo.kt"
 source = repo.read_text(encoding="utf-8")
 
