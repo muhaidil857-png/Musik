@@ -30,7 +30,7 @@ fun MuzelyxStudioScreen() {
     var page by remember { mutableStateOf("home") }
     Column(Modifier.fillMaxSize().background(Color.Black)) {
         Column(Modifier.padding(start = 20.dp, top = 54.dp, end = 20.dp, bottom = 18.dp)) {
-            Text("MUZELYX STUDIO 4.0", color = StudioGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("MUZELYX STUDIO 5.0", color = StudioGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Text("Music workspace", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
         }
         when (page) {
