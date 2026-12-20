@@ -368,3 +368,55 @@ elif reload_block not in vm_source:
     raise SystemExit("Patch anchor not found: add reloadLyrics")
 view_model.write_text(vm_source, encoding="utf-8")
 print("- add current-track lyric reload after manual edit")
+
+
+# Render user-provided translations and romanizations below each original lyric line.
+player_ui = root / "app/src/main/java/com/simplemusic/app/PlayerUi.kt"
+ui = player_ui.read_text(encoding="utf-8")
+old_companion = """            Text(
+                l.text.ifBlank { "♪" },
+                color = if (on || !ly.synced) Color.White else DIM.copy(alpha = 0.75f),
+                fontSize = (19f + 5f * emphasis).sp,
+                fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Medium,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .alpha(0.58f + 0.42f * emphasis)
+                    .clickable(enabled = ly.synced) { vm.seekTo(l.timeMs) }
+                    .padding(vertical = 9.dp)
+            )"""
+new_companion = """            Column(Modifier.fillMaxWidth().padding(vertical = 9.dp)) {
+                Text(
+                    l.text.ifBlank { "♪" },
+                    color = if (on || !ly.synced) Color.White else DIM.copy(alpha = 0.75f),
+                    fontSize = (19f + 5f * emphasis).sp,
+                    fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Medium,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .alpha(0.58f + 0.42f * emphasis)
+                        .clickable(enabled = ly.synced) { vm.seekTo(l.timeMs) }
+                )
+                val translated = ly.translations.getOrNull(i).orEmpty()
+                if (translated.isNotBlank()) {
+                    Text(
+                        translated,
+                        color = if (on) Color(0xFFB8E6C8) else DIM,
+                        fontSize = 14.sp,
+                        modifier = Modifier.fillMaxWidth().padding(top = 3.dp)
+                    )
+                }
+                val romanized = ly.romanizations.getOrNull(i).orEmpty()
+                if (romanized.isNotBlank()) {
+                    Text(
+                        romanized,
+                        color = DIM.copy(alpha = 0.88f),
+                        fontSize = 12.sp,
+                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
+                    )
+                }
+            }"""
+if old_companion in ui:
+    ui = ui.replace(old_companion, new_companion, 1)
+    player_ui.write_text(ui, encoding="utf-8")
+    print("- show per-line translation and romanization under source lyrics")
+elif new_companion not in ui:
+    raise SystemExit("Patch anchor not found: lyric companion display")
