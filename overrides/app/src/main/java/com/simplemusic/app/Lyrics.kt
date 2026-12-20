@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Auralis lyrics resolver: LRCLIB first, lyrics.ovh plain-text fallback.
+// Muzelyx lyrics resolver: LRCLIB first, lyrics.ovh plain-text fallback.
 
 package com.simplemusic.app
 
@@ -53,7 +53,7 @@ object LyricsRepo {
     private fun request(url: String): String? {
         val req = Request.Builder()
             .url(url)
-            .header("User-Agent", "Auralis/1.0 (Android personal music player)")
+            .header("User-Agent", "Muzelyx/1.0 (Android personal music player)")
             .header("Accept", "application/json")
             .build()
         return http.newCall(req).execute().use { response ->
