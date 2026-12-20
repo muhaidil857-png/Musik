@@ -624,41 +624,9 @@ if old_save_queue in playback_vm:
 elif new_save_queue not in playback_vm:
     raise SystemExit("Patch anchor not found: queue persistence method")
 
-checkpoint_property = """    private val retried = HashSet<String>()
-"""
-checkpoint_property_new = """    private val retried = HashSet<String>()
-    private var lastQueueCheckpointAt = 0L
-"""
-if checkpoint_property in playback_vm:
-    playback_vm = playback_vm.replace(checkpoint_property, checkpoint_property_new, 1)
-elif checkpoint_property_new not in playback_vm:
-    raise SystemExit("Patch anchor not found: playback checkpoint state")
-
-poll_anchor = """        maybeScrobble()
-    }
-
-    private var scrobbled: String? = null
-"""
-poll_new = """        maybeScrobble()
-        if (c.isPlaying) {
-            val now = android.os.SystemClock.elapsedRealtime()
-            if (now - lastQueueCheckpointAt >= 5_000L) {
-                saveQueueState()
-                lastQueueCheckpointAt = now
-            }
-        }
-    }
-
-    private var scrobbled: String? = null
-"""
-if poll_anchor in playback_vm:
-    playback_vm = playback_vm.replace(poll_anchor, poll_new, 1)
-elif poll_new not in playback_vm:
-    raise SystemExit("Patch anchor not found: periodic playback checkpoint")
-
 playback_vm_path.write_text(playback_vm, encoding="utf-8")
 print("- clear stale persisted queue when playback timeline becomes empty")
-print("- checkpoint queue position every five seconds during active playback")
+print("- persist empty queues and clamp saved queue index")
 
 
 # Move queue persistence into the playback service so it continues while the UI is backgrounded.
