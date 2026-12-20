@@ -498,3 +498,105 @@ if old_companion in ui:
     print("- show per-line translation and romanization under source lyrics")
 elif new_companion not in ui:
     raise SystemExit("Patch anchor not found: lyric companion display")
+
+
+# Sleep timer: stop after the currently playing track naturally ends.
+vm_path = root / "app/src/main/java/com/simplemusic/app/MusicViewModel.kt"
+vm = vm_path.read_text(encoding="utf-8")
+state_anchor = """    var sleepRemainingMs by mutableLongStateOf(0L)
+        private set
+"""
+state_add = state_anchor + """    var sleepAfterTrack by mutableStateOf(false)
+        private set
+"""
+if "var sleepAfterTrack by mutableStateOf(false)" not in vm:
+    if state_anchor not in vm:
+        raise SystemExit("Patch anchor not found: sleep remaining state for end-of-track mode")
+    vm = vm.replace(state_anchor, state_add, 1)
+
+# Timed countdown and end-of-track mode are mutually exclusive.
+vm = vm.replace(
+    """    fun setSleep(minutes: Int) {
+        sleepJob?.cancel()""",
+    """    fun setSleep(minutes: Int) {
+        sleepAfterTrack = false
+        sleepJob?.cancel()""",
+    1
+) if "    fun setSleep(minutes: Int) {\n        sleepAfterTrack = false" not in vm else vm
+
+set_sleep_anchor = """    // ---------- beranda & pencarian ----------"""
+end_track_method = """    fun setSleepAfterTrack() {
+        sleepJob?.cancel()
+        sleepEndsAt = 0L
+        sleepRemainingMs = 0L
+        sleepAfterTrack = true
+        message = "Akan berhenti setelah lagu ini selesai"
+    }
+
+"""
+if "fun setSleepAfterTrack()" not in vm:
+    if set_sleep_anchor not in vm:
+        raise SystemExit("Patch anchor not found: insert end-of-track timer method")
+    vm = vm.replace(set_sleep_anchor, end_track_method + set_sleep_anchor, 1)
+
+transition_anchor = """        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            val c = controller ?: return"""
+transition_new = """        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            if (sleepAfterTrack && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+                sleepAfterTrack = false
+                controller?.pause()
+                sleepEndsAt = 0L
+                sleepRemainingMs = 0L
+                message = "Timer selesai — pemutaran dihentikan"
+            }
+            val c = controller ?: return"""
+if transition_anchor in vm:
+    vm = vm.replace(transition_anchor, transition_new, 1)
+elif transition_new not in vm:
+    raise SystemExit("Patch anchor not found: auto track transition listener")
+
+ended_anchor = """        override fun onPlaybackStateChanged(playbackState: Int) {
+            buffering = playbackState == Player.STATE_BUFFERING
+        }"""
+ended_new = """        override fun onPlaybackStateChanged(playbackState: Int) {
+            buffering = playbackState == Player.STATE_BUFFERING
+            if (playbackState == Player.STATE_ENDED && sleepAfterTrack) {
+                sleepAfterTrack = false
+                sleepEndsAt = 0L
+                sleepRemainingMs = 0L
+                message = "Timer selesai — lagu terakhir berakhir"
+            }
+        }"""
+if ended_anchor in vm:
+    vm = vm.replace(ended_anchor, ended_new, 1)
+elif ended_new not in vm:
+    raise SystemExit("Patch anchor not found: playback ended listener")
+
+vm_path.write_text(vm, encoding="utf-8")
+print("- add sleep timer mode that pauses after natural end of the current track")
+
+# Expose end-of-track mode and its active state in the existing sleep timer menu.
+ui_path = root / "app/src/main/java/com/simplemusic/app/PlayerUi.kt"
+ui = ui_path.read_text(encoding="utf-8")
+ui = ui.replace(
+    'Icon(Icons.Filled.Timer, "Timer tidur", tint = if (vm.sleepEndsAt > 0) primary else DIM)',
+    'Icon(Icons.Filled.Timer, "Timer tidur", tint = if (vm.sleepEndsAt > 0 || vm.sleepAfterTrack) primary else DIM)',
+    1
+)
+menu_anchor = """                        DropdownMenu(expanded = sleepMenu, onDismissRequest = { sleepMenu = false }) {
+                            val remainSeconds"""
+menu_new = """                        DropdownMenu(expanded = sleepMenu, onDismissRequest = { sleepMenu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(if (vm.sleepAfterTrack) "✓ Berhenti setelah lagu ini" else "Berhenti setelah lagu ini") },
+                                onClick = {
+                                    sleepMenu = false
+                                    if (!vm.sleepAfterTrack) vm.setSleepAfterTrack() else vm.setSleep(0)
+                                }
+                            )
+                            val remainSeconds"""
+if menu_anchor in ui:
+    ui = ui.replace(menu_anchor, menu_new, 1)
+elif menu_new not in ui:
+    raise SystemExit("Patch anchor not found: sleep timer menu insertion")
+ui_path.write_text(ui, encoding="utf-8")
+print("- expose end-of-track timer option in player menu")
