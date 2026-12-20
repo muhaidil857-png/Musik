@@ -32,6 +32,23 @@ jobs:
           if [ -f "$WORKDIR/fade_out.py" ]; then
             python3 "$WORKDIR/fade_out.py" "$WORKDIR"
           fi
+      - name: Export source for temporary review
+        if: github.ref == 'refs/heads/feature/source-review-dec21'
+        run: |
+          set -euo pipefail
+          mkdir -p source-review
+          for f in PlayerService.kt MusicViewModel.kt Repo.kt Store.kt PlayerUi.kt; do
+            cp "$WORKDIR/app/src/main/java/com/simplemusic/app/$f" "source-review/$f"
+          done
+          cp "$WORKDIR/patch_project.py" source-review/patch_project.py
+          (cd source-review && sha256sum *.kt patch_project.py > SHA256SUMS)
+      - name: Upload temporary source review artifact
+        if: github.ref == 'refs/heads/feature/source-review-dec21'
+        uses: actions/upload-artifact@v4
+        with:
+          name: muzelyx-source-review-dec21
+          path: source-review/
+          retention-days: 1
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
