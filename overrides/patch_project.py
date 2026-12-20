@@ -20,7 +20,7 @@ replacements = [
     ),
     (
         'sb.append("NadaKu diagnosa pemutaran\\n")',
-        'sb.append("Auralis playback diagnostics\\n")',
+        'sb.append("Muzelyx playback diagnostics\\n")',
         "update diagnostics branding",
     ),
 ]
