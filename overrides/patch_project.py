@@ -235,3 +235,72 @@ else:
     vm_source = vm_source.replace(old_init, new_init, 1)
     view_model.write_text(vm_source, encoding="utf-8")
     print("- initialize persistent offline lyrics cache with application context")
+
+# Track accurate local play-start totals alongside the capped per-track ranking.
+store_file = root / "app/src/main/java/com/simplemusic/app/Store.kt"
+store_source = store_file.read_text(encoding="utf-8")
+old_bump = """        sp.edit().putString("stats", a.toString()).apply()
+    }
+
+    // ---- antrian terakhir (dipulihkan saat aplikasi dibuka lagi) ----"""
+new_bump = """        val total = sp.getLong("total_plays", stats().sumOf { it.second.toLong() }) + 1L
+        sp.edit().putString("stats", a.toString()).putLong("total_plays", total).apply()
+    }
+
+    fun totalPlays(): Long = sp.getLong("total_plays", stats().sumOf { it.second.toLong() })
+
+    // ---- antrian terakhir (dipulihkan saat aplikasi dibuka lagi) ----"""
+if old_bump not in store_source:
+    if new_bump not in store_source:
+        raise SystemExit("Patch anchor not found: persist total play-start count")
+else:
+    store_source = store_source.replace(old_bump, new_bump, 1)
+
+old_export = '        o.put("stats", JSONArray(sp.getString("stats", "[]") ?: "[]"))'
+new_export = old_export + '\\n        o.put("totalPlays", totalPlays())'
+if old_export in store_source:
+    store_source = store_source.replace(old_export, new_export, 1)
+elif new_export not in store_source:
+    raise SystemExit("Patch anchor not found: export total play count")
+
+old_import = '            o.optJSONArray("stats")?.let { sp.edit().putString("stats", it.toString()).apply() }'
+new_import = old_import + '\\n            o.optLong("totalPlays", -1L).takeIf { it >= 0L }?.let { sp.edit().putLong("total_plays", it).apply() }'
+if old_import in store_source:
+    store_source = store_source.replace(old_import, new_import, 1)
+elif new_import not in store_source:
+    raise SystemExit("Patch anchor not found: import total play count")
+store_file.write_text(store_source, encoding="utf-8")
+print("- persist and back up total local track-start count")
+
+# Expose a transparent local statistics model to the Studio screen.
+view_model = root / "app/src/main/java/com/simplemusic/app/MusicViewModel.kt"
+vm_source = view_model.read_text(encoding="utf-8")
+old_stats = """    var topPlayed by mutableStateOf(store.stats().sortedByDescending { it.second }.map { it.first }.take(100))
+        private set"""
+new_stats = """    var topPlayCounts by mutableStateOf(store.stats().sortedByDescending { it.second }.take(100))
+        private set
+    var topPlayed by mutableStateOf(topPlayCounts.map { it.first })
+        private set
+    var totalPlayCount by mutableLongStateOf(store.totalPlays())
+        private set
+    var trackedTrackCount by mutableIntStateOf(store.stats().size)
+        private set"""
+if old_stats in vm_source:
+    vm_source = vm_source.replace(old_stats, new_stats, 1)
+elif new_stats not in vm_source:
+    raise SystemExit("Patch anchor not found: expose local play statistics")
+
+old_bump_vm = """                store.bump(song)
+                topPlayed = store.stats().sortedByDescending { it.second }.map { it.first }.take(100)"""
+new_bump_vm = """                store.bump(song)
+                val rankedStats = store.stats().sortedByDescending { it.second }
+                topPlayCounts = rankedStats.take(100)
+                topPlayed = topPlayCounts.map { it.first }
+                totalPlayCount = store.totalPlays()
+                trackedTrackCount = rankedStats.size"""
+if old_bump_vm in vm_source:
+    vm_source = vm_source.replace(old_bump_vm, new_bump_vm, 1)
+elif new_bump_vm not in vm_source:
+    raise SystemExit("Patch anchor not found: refresh local play statistics")
+view_model.write_text(vm_source, encoding="utf-8")
+print("- expose total play starts and top track counts to Compose")
