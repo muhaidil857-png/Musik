@@ -601,7 +601,7 @@ elif menu_new not in ui:
 ui_path.write_text(ui, encoding="utf-8")
 print("- expose end-of-track timer option in player menu")
 
-# Keep the last queue accurate and checkpoint playback position while playing.
+# Keep the last queue accurate and checkpoint playback position while playing (validated in CI).
 playback_vm_path = root / "app/src/main/java/com/simplemusic/app/MusicViewModel.kt"
 playback_vm = playback_vm_path.read_text(encoding="utf-8")
 
