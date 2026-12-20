@@ -1,0 +1,26 @@
+name: Inspect Dynamic Island source
+on:
+  push:
+    branches: ["feature/island-polish"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract project and print Island integration points
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p _audit
+          unzip -q project.zip -d _audit
+          echo "===== ISLAND FILES ====="
+          find _audit -type f -iname '*island*' -o -iname '*viewmodel*' | sort
+          echo "===== ISLAND SOURCE ====="
+          find _audit -type f -name 'Island.kt' -print -exec sed -n '1,260p' {} \;
+          echo "===== VIEWMODEL ISLAND REFERENCES ====="
+          grep -Rni -E 'island|overlay|WindowManager|TYPE_APPLICATION_OVERLAY|SYSTEM_ALERT_WINDOW|drawOver' _audit --include='*.kt' --include='*.xml' | head -260 || true
+          echo "===== MANIFEST PERMISSIONS / ACTIVITIES ====="
+          grep -Rni -E 'SYSTEM_ALERT_WINDOW|FOREGROUND_SERVICE|POST_NOTIFICATIONS|<activity|<service' _audit --include='AndroidManifest.xml' || true
