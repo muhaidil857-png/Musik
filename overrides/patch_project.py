@@ -283,7 +283,7 @@ lyrics_methods = """    fun saveManual(title: String, artist: String, durationSe
         val a = cleanArtist(artist)
         if (t.isBlank()) return false
         val parsed = parseLrc(lrcText, "Manual LRC") ?: return false
-        val key = "\${t.lowercase()}|\${a.lowercase()}|\${durationSec}"
+        val key = "${t.lowercase()}|${a.lowercase()}|${durationSec}"
         val manual = Lyrics(parsed.lines, true, "Manual LRC")
         cache[key] = manual
         writePersisted(key, manual)
