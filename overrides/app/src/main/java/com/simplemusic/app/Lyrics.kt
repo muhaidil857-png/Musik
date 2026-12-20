@@ -26,7 +26,9 @@ data class LyricLine(val timeMs: Long, val text: String)
 data class Lyrics(
     val lines: List<LyricLine>,
     val synced: Boolean,
-    val source: String = "LRCLIB"
+    val source: String = "LRCLIB",
+    val translations: List<String> = emptyList(),
+    val romanizations: List<String> = emptyList()
 )
 
 object LyricsRepo {
@@ -97,7 +99,13 @@ object LyricsRepo {
                 lines += LyricLine(line.optLong("timeMs", -1L), line.optString("text"))
             }
             if (lines.isEmpty()) return null
-            Lyrics(lines, obj.optBoolean("synced"), obj.optString("source", "LRCLIB"))
+            val translations = obj.optJSONArray("translations")?.let { array ->
+                List(array.length()) { index -> array.optString(index, "") }
+            }.orEmpty()
+            val romanizations = obj.optJSONArray("romanizations")?.let { array ->
+                List(array.length()) { index -> array.optString(index, "") }
+            }.orEmpty()
+            Lyrics(lines, obj.optBoolean("synced"), obj.optString("source", "LRCLIB"), translations, romanizations)
         } catch (_: Exception) {
             null
         }
@@ -116,6 +124,8 @@ object LyricsRepo {
                 .put("synced", lyrics.synced)
                 .put("source", lyrics.source)
                 .put("lines", lines)
+                .put("translations", JSONArray(lyrics.translations))
+                .put("romanizations", JSONArray(lyrics.romanizations))
             val prefKey = persistentKey(key)
             val existing = prefs.all.keys.filter { it.startsWith("lyric_") }
             val editor = prefs.edit()
@@ -151,6 +161,27 @@ object LyricsRepo {
         return http.newCall(req).execute().use { response ->
             if (response.isSuccessful) response.body?.string() else null
         }
+    }
+
+    fun saveCompanions(
+        title: String,
+        artist: String,
+        durationSec: Long,
+        translations: List<String>,
+        romanizations: List<String>
+    ): Boolean {
+        val t = cleanTitle(title)
+        val a = cleanArtist(artist)
+        if (t.isBlank()) return false
+        val key = "${t.lowercase()}|${a.lowercase()}|${durationSec}"
+        val current = cache[key] ?: readPersisted(key) ?: return false
+        val translated = List(current.lines.size) { translations.getOrNull(it)?.trim().orEmpty() }
+        val romanized = List(current.lines.size) { romanizations.getOrNull(it)?.trim().orEmpty() }
+        if (translated.none { it.isNotBlank() } && romanized.none { it.isNotBlank() }) return false
+        val updated = current.copy(translations = translated, romanizations = romanized)
+        cache[key] = updated
+        writePersisted(key, updated)
+        return true
     }
 
     suspend fun fetch(title: String, artist: String, durationSec: Long): Lyrics? {

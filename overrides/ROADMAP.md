@@ -22,6 +22,7 @@ This file is the durable project brief for continuing development even if the ch
 - [x] Persistent offline lyric cache (180-day expiry, up to 500 entries, local-only storage).
 - [x] Studio cache manager showing stored entry count/estimated size with confirmation-based clear.
 - [x] Manual sidecar LRC editor: import, edit, save as the current track's offline lyric source, and export; timestamped line sync only.
+- [x] Per-line manual translation and romanization editor with persistent offline storage and player display; no fabricated automatic translations.
 - [x] Muzelyx 5.3 debug APK CI build and archive validation; physical-device validation remains outstanding.
 
 ## Priority implementation plan

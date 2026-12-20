@@ -25,13 +25,23 @@ fun LyricsEditorStudio(vm: MusicViewModel, back: () -> Unit) {
     val song = vm.current
     var text by remember(song?.id) { mutableStateOf("") }
     var dirty by remember(song?.id) { mutableStateOf(false) }
+    var translationText by remember(song?.id) { mutableStateOf("") }
+    var romanizationText by remember(song?.id) { mutableStateOf("") }
+    var companionsDirty by remember(song?.id) { mutableStateOf(false) }
     var status by remember(song?.id) { mutableStateOf("") }
 
     LaunchedEffect(song?.id) {
         if (song != null) vm.loadLyrics()
     }
     LaunchedEffect(vm.lyrics, song?.id) {
-        if (!dirty && vm.lyrics != null) text = LyricsRepo.toLrc(vm.lyrics!!)
+        val loaded = vm.lyrics
+        if (loaded != null) {
+            if (!dirty) text = LyricsRepo.toLrc(loaded)
+            if (!companionsDirty) {
+                translationText = loaded.translations.joinToString("\n")
+                romanizationText = loaded.romanizations.joinToString("\n")
+            }
+        }
     }
 
     val openLrc = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -99,6 +109,59 @@ fun LyricsEditorStudio(vm: MusicViewModel, back: () -> Unit) {
                     cursorColor = Color(0xFF1ED760)
                 )
             )
+            Text("Terjemahan dan romanisasi", color = Color.White, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Isi satu baris untuk setiap baris lirik asli. Biarkan baris kosong jika tidak ada padanannya. Muzelyx tidak menerjemahkan atau meromanisasi secara otomatis.",
+                color = Color.Gray, fontSize = 11.sp
+            )
+            OutlinedTextField(
+                value = translationText,
+                onValueChange = { translationText = it; companionsDirty = true },
+                modifier = Modifier.fillMaxWidth().height(180.dp),
+                label = { Text("Terjemahan per baris") },
+                placeholder = { Text("Satu baris terjemahan untuk setiap baris lirik") },
+                minLines = 6,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                    focusedBorderColor = Color(0xFF1ED760), unfocusedBorderColor = Color.DarkGray,
+                    focusedLabelColor = Color(0xFF1ED760), unfocusedLabelColor = Color.Gray,
+                    cursorColor = Color(0xFF1ED760)
+                )
+            )
+            OutlinedTextField(
+                value = romanizationText,
+                onValueChange = { romanizationText = it; companionsDirty = true },
+                modifier = Modifier.fillMaxWidth().height(180.dp),
+                label = { Text("Romanisasi per baris") },
+                placeholder = { Text("Contoh: romaji, pinyin, atau transliterasi lain") },
+                minLines = 6,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                    focusedBorderColor = Color(0xFF1ED760), unfocusedBorderColor = Color.DarkGray,
+                    focusedLabelColor = Color(0xFF1ED760), unfocusedLabelColor = Color.Gray,
+                    cursorColor = Color(0xFF1ED760)
+                )
+            )
+            Button(
+                onClick = {
+                    val duration = if (vm.durationMs > 0L) vm.durationMs / 1000L else song.duration
+                    val saved = LyricsRepo.saveCompanions(
+                        song.title, song.artist, duration,
+                        translationText.lines(), romanizationText.lines()
+                    )
+                    if (saved) {
+                        companionsDirty = false
+                        vm.reloadLyrics()
+                        status = "Terjemahan dan romanisasi disimpan offline."
+                    } else {
+                        status = "Simpan lirik asli terlebih dahulu, lalu isi setidaknya satu terjemahan atau romanisasi."
+                    }
+                },
+                enabled = vm.lyrics != null && (translationText.isNotBlank() || romanizationText.isNotBlank()),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1ED760))
+            ) {
+                Text("Simpan terjemahan & romanisasi", color = Color.Black, fontWeight = FontWeight.Bold)
+            }
             Text("Format timestamp: [menit:detik.senti]. Baris tanpa timestamp tidak akan tersinkron.", color = Color.Gray, fontSize = 11.sp)
             Button(
                 onClick = {
