@@ -37,6 +37,7 @@ fun MuzelyxStudioScreen() {
             "chord" -> ChordStudio { page = "home" }
             "playlist" -> PlaylistStudio { page = "home" }
             "notes" -> NotesStudio { page = "home" }
+            "lyrics-cache" -> LyricsCacheStudio { page = "home" }
             else -> Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.fillMaxWidth().background(Color(0xFF050505), RoundedCornerShape(16.dp)).padding(18.dp)) {
                     Text("YOUR MUSIC WORKSPACE", color = StudioGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -47,7 +48,8 @@ fun MuzelyxStudioScreen() {
                 StudioCard("Chord Studio", "Transpose progresi chord gitar", "♬") { page = "chord" }
                 StudioCard("Playlist Studio", "Editor daftar putar M3U", "≡") { page = "playlist" }
                 StudioCard("Lyrics Notebook", "Simpan catatan musik di perangkat", "♫") { page = "notes" }
-                Text("Fitur ini merupakan modul baru. Integrasi lanjutan dengan pemutar dan Dynamic Island akan ditambahkan setelah pengujian stabilitas.", color = Color.Gray, fontSize = 12.sp)
+                StudioCard("Lyrics Cache", "Kelola lirik offline yang tersimpan", "▤") { page = "lyrics-cache" }
+                Text("Studio menyimpan alat musik dan cache secara lokal di perangkat.", color = Color.Gray, fontSize = 12.sp)
             }
         }
     }
@@ -181,5 +183,50 @@ fun MuzelyxStudioScreen() {
             Text("Simpan catatan", color = Color.Black, fontWeight = FontWeight.Bold)
         }
         if (saved) Text("Tersimpan secara lokal.", color = StudioGreen, fontSize = 12.sp)
+    }
+}
+
+
+@Composable private fun LyricsCacheStudio(back: () -> Unit) {
+    var count by remember { mutableIntStateOf(LyricsRepo.cachedCount()) }
+    var bytes by remember { mutableStateOf(LyricsRepo.cachedSizeBytes()) }
+    var confirmClear by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
+        StudioBack("Lyrics Cache", back)
+        Text("Lirik yang pernah berhasil dimuat disimpan di perangkat agar dapat dibuka kembali tanpa internet.", color = Color.LightGray, fontSize = 13.sp)
+        Spacer(Modifier.height(18.dp))
+        Column(Modifier.fillMaxWidth().background(StudioPanel, RoundedCornerShape(14.dp)).padding(16.dp)) {
+            Text("TERSIMPAN DI PERANGKAT", color = StudioGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Text("$count lirik", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(if (bytes < 1024L) "$bytes byte" else String.format(java.util.Locale.US, "%.1f KB", bytes / 1024.0), color = Color.Gray, fontSize = 13.sp)
+            Spacer(Modifier.height(8.dp))
+            Text("Masa simpan maksimal 180 hari. Cache dibatasi hingga 500 entri.", color = Color.Gray, fontSize = 11.sp)
+        }
+        Spacer(Modifier.height(16.dp))
+        Button(
+            onClick = { confirmClear = true },
+            enabled = count > 0,
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A1111), contentColor = Color.White)
+        ) { Text("Hapus semua cache lirik") }
+        if (confirmClear) {
+            AlertDialog(
+                onDismissRequest = { confirmClear = false },
+                title = { Text("Hapus cache lirik?") },
+                text = { Text("Semua lirik offline yang tersimpan akan dihapus. Lirik dapat dimuat kembali saat internet tersedia.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        LyricsRepo.clearCache()
+                        count = 0
+                        bytes = 0L
+                        confirmClear = false
+                    }) { Text("Hapus", color = Color(0xFFFF7777)) }
+                },
+                dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Batal") } },
+                containerColor = Color(0xFF101010),
+                titleContentColor = Color.White,
+                textContentColor = Color.LightGray
+            )
+        }
     }
 }
