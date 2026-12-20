@@ -51,6 +51,28 @@ object LyricsRepo {
         appContext = context.applicationContext
     }
 
+    fun cachedCount(): Int {
+        val context = appContext ?: return 0
+        return runCatching {
+            context.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
+                .all.keys.count { it.startsWith("lyric_") }
+        }.getOrDefault(0)
+    }
+
+    fun cachedSizeBytes(): Long {
+        val context = appContext ?: return 0L
+        return runCatching {
+            context.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
+                .all.values.sumOf { (it as? String)?.toByteArray(Charsets.UTF_8)?.size?.toLong() ?: 0L }
+        }.getOrDefault(0L)
+    }
+
+    fun clearCache() {
+        cache.clear()
+        appContext?.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
+            ?.edit()?.clear()?.apply()
+    }
+
     private fun persistentKey(key: String): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(key.toByteArray(Charsets.UTF_8))
         return "lyric_" + digest.joinToString("") { "%02x".format(it) }
